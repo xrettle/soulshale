@@ -89,9 +89,12 @@ pub fn plugin_build() -> PluginBuild {
         env!("CARGO_PKG_VERSION"),
         soulshale_data::version::VERSION_ID,
     );
+    let page = super::updates_repo()
+        .map(|repo| format!("{}/tag/v{version}%2Bmc{minecraft}", super::downloads_url(repo)))
+        .unwrap_or_default();
     PluginBuild {
         asset: format!("{}-gnu", stem(version, minecraft)),
-        page: format!("{}/tag/v{version}%2Bmc{minecraft}", super::DOWNLOADS),
+        page,
     }
 }
 

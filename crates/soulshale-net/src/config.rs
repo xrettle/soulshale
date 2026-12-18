@@ -236,7 +236,7 @@ impl Default for NetConfig {
         Self {
             bind: SocketAddr::from(([0, 0, 0, 0], 25565)),
             io_threads: 2,
-            online_mode: true,
+            online_mode: false,
             prevent_proxy_connections: false,
             compression_threshold: 256,
             compression_level: 4,

@@ -16,10 +16,19 @@ const MAX_TICK_PHASES: usize = 4;
 
 /// Changes `config` for the browser.
 pub(crate) fn browser(config: &mut Config) {
-    // Players join through the public relay, which must only carry encrypted play traffic,
-    // and no one may join under another player's name.
-    if soulshale_platform::env::var(TEST_ENV).as_deref() != Ok("1") {
-        config.properties.online_mode = true;
+    // Respect `server.properties` `online-mode` (default `false` in Soulshale Inclusive so both
+    // Microsoft-authenticated and offline players can join together). The public
+    // `tunnel.soulshale.org` relay expects encrypted online-mode traffic; use a self-hosted relay
+    // when running offline in the browser.
+    if !config.properties.online_mode
+        && soulshale_platform::env::var(TEST_ENV).as_deref() != Ok("1")
+    {
+        log::info!(
+            "Running in inclusive offline mode (online-mode=false): both authenticated and \
+             offline clients can join. Note: the public tunnel.soulshale.org relay expects \
+             encrypted online-mode traffic; configure a custom relay in Settings for offline \
+             browser play, or turn online-mode on."
+        );
     }
     // An exported world opens in Vanilla and every tool without a conversion.
     adapt(config, "storage.world-format", |_| {

@@ -135,7 +135,7 @@ impl Default for BedrockConfig {
     fn default() -> Self {
         Self {
             bind: SocketAddr::from(([0, 0, 0, 0], 19132)),
-            online_mode: true,
+            online_mode: false,
             min_protocol: 0,
             name_prefix: ".".into(),
             world_name: "Soulshale".into(),

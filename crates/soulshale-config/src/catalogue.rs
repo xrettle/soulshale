@@ -297,15 +297,15 @@ rules! {
             /// program (`<name>.new` next to it first), which takes them over. Else: `exit-code`.
             keep_players: bool = "keep-players", Setting, vanilla = true;
         }
-        /// New Soulshale releases: shortly after the start and then once a day the server asks
-        /// GitHub for the list of Soulshale releases
-        /// (`https://api.github.com/repos/hthoene/soulshale/releases`, a plain request with
-        /// `Soulshale/<version>` as its User-Agent; nothing else is sent).
+        /// New Soulshale Inclusive releases: shortly after the start and then once a day the
+        /// server asks GitHub for the release list of the repo configured at build time via
+        /// `SOULSHALE_UPDATES_REPO` (a plain request with `Soulshale/<version>` as its
+        /// User-Agent; nothing else is sent). If unset, no request is sent so official upstream
+        /// releases never overwrite this fork.
         updates: UpdateRules = "updates" {
-            /// Say in the console when a newer release is out (once per release). Asks
-            /// `https://api.github.com/repos/hthoene/soulshale/releases` shortly after the start
-            /// and then once a day; nothing is sent but the request, with `Soulshale/<version>`
-            /// as its User-Agent. Off: no request at all.
+            /// Say in the console when a newer release is out (once per release) from the
+            /// repository configured via `SOULSHALE_UPDATES_REPO`. Off or unset: no request at
+            /// all.
             check: bool = "check", Setting, vanilla = true;
             /// Also download a newer release for the same Minecraft version in the
             /// background, verified against the checksums the release publishes, as
@@ -704,7 +704,7 @@ rules! {
             port: u16 = "port", Setting, range = [1, 65535], restart = true, vanilla = 19132;
             /// Require an Xbox Live login. Off accepts any identity a client claims: only for
             /// tests on closed networks.
-            online_mode: bool = "online-mode", Security, restart = true, vanilla = true;
+            online_mode: bool = "online-mode", Security, restart = true, vanilla = false;
             /// Oldest Bedrock network protocol that may join. 0 accepts every Bedrock version
             /// this build supports (listed at startup); e.g. 2225 admits only Bedrock 1.26.60
             /// and newer.

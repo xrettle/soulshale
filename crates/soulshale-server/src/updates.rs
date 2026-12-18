@@ -17,21 +17,46 @@ use soulshale_config::UpdateRules;
 
 use version::{Minecraft, Release, Version};
 
-/// The release list (newest first; pre-releases included).
-const RELEASES: &str = "https://api.github.com/repos/hthoene/soulshale/releases?per_page=30";
+/// Build-time `owner/repo` slug used for release checks and auto-updates. When unset (for example
+/// in local builds), remote update requests are skipped so a fork binary is never replaced by an
+/// official upstream `hthoene/soulshale` release.
+const UPDATES_REPO: Option<&str> = option_env!("SOULSHALE_UPDATES_REPO");
 /// For testing only (docs/development.md, "Releases"): another release list, which may then
 /// also be served (with its files) over plain HTTP.
 const TEST_RELEASES: &str = "SOULSHALE_TEST_RELEASES_URL";
-/// One release by its tag (`v0.1.0-beta.14%2Bmc26.4` appended).
-const RELEASE_BY_TAG: &str = "https://api.github.com/repos/hthoene/soulshale/releases/tags/";
-/// The release page when the list names none.
-const DOWNLOADS: &str = "https://github.com/hthoene/soulshale/releases";
 /// The first check after the start: the start is done by then.
 const FIRST_CHECK: Duration = Duration::from_secs(30);
 /// Between checks.
 const INTERVAL: Duration = Duration::from_hours(24);
 /// Largest release list read.
 const MAX_LIST: u64 = 8 << 20;
+
+/// Returns a validated `owner/repo` slug from `raw`, rejecting empty strings or paths without `/`.
+fn parse_repo(raw: Option<&str>) -> Option<&str> {
+    let repo = raw?.trim().trim_matches('/');
+    let (owner, name) = repo.split_once('/')?;
+    if owner.is_empty() || name.is_empty() || name.contains('/') {
+        return None;
+    }
+    Some(repo)
+}
+
+/// The configured GitHub repository (`owner/repo`) for this build's update checks.
+pub(super) fn updates_repo() -> Option<&'static str> {
+    parse_repo(UPDATES_REPO)
+}
+
+fn releases_url(repo: &str) -> String {
+    format!("https://api.github.com/repos/{repo}/releases?per_page=30")
+}
+
+fn release_by_tag_url(repo: &str, version: &str, minecraft: &str) -> String {
+    format!("https://api.github.com/repos/{repo}/releases/tags/v{version}%2Bmc{minecraft}")
+}
+
+fn downloads_url(repo: &str) -> String {
+    format!("https://github.com/{repo}/releases")
+}
 
 /// The update check, while `updates.check` is on: [`Updates::tick`] starts a thread for each
 /// check when it is due, so no thread waits in between.
@@ -122,6 +147,10 @@ fn run(shared: &Shared, host: &crate::Host) {
         log::debug!("Update check: the running version cannot be compared");
         return;
     };
+    if test_releases().is_none() && updates_repo().is_none() {
+        log::debug!("Update check skipped: SOULSHALE_UPDATES_REPO is not set");
+        return;
+    }
     let auto_update = shared.auto_update.load(Ordering::Relaxed);
     match releases() {
         Ok(releases) => {
@@ -194,8 +223,15 @@ fn test_releases() -> Option<String> {
 
 /// The published releases (drafts and tags of another form left out).
 fn releases() -> Result<Vec<Release>, String> {
+    let url = match test_releases() {
+        Some(url) => url,
+        None => {
+            let repo = updates_repo().ok_or("SOULSHALE_UPDATES_REPO is not set")?;
+            releases_url(repo)
+        }
+    };
     let body = agent(Duration::from_secs(15))
-        .get(test_releases().as_deref().unwrap_or(RELEASES))
+        .get(&url)
         .header("Accept", "application/vnd.github+json")
         .call()
         .and_then(|r| r.read_to_vec(MAX_LIST))
@@ -220,9 +256,10 @@ fn parse_release(release: &serde_json::Value) -> Option<Release> {
                 .collect()
         })
         .unwrap_or_default();
+    let fallback_url = updates_repo().map(downloads_url).unwrap_or_default();
     Release::from_tag(
         release.get("tag_name")?.as_str()?,
-        text(release, "html_url").unwrap_or_else(|| DOWNLOADS.to_owned()),
+        text(release, "html_url").unwrap_or(fallback_url),
         assets,
     )
 }
@@ -233,8 +270,9 @@ fn own_release(version: &str, minecraft: &str) -> Result<Release, String> {
     let found = if test_releases().is_some() {
         releases()?
     } else {
+        let repo = updates_repo().ok_or("SOULSHALE_UPDATES_REPO is not set")?;
         let body = agent(Duration::from_secs(15))
-            .get(format!("{RELEASE_BY_TAG}v{version}%2Bmc{minecraft}"))
+            .get(release_by_tag_url(repo, version, minecraft))
             .header("Accept", "application/vnd.github+json")
             .call()
             .and_then(|r| r.read_to_vec(MAX_LIST))
@@ -247,4 +285,33 @@ fn own_release(version: &str, minecraft: &str) -> Result<Release, String> {
         .into_iter()
         .find(|r| r.version_text == version && r.minecraft_text == minecraft)
         .ok_or_else(|| format!("release {tag} is not published"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{downloads_url, parse_repo, release_by_tag_url, releases_url};
+
+    #[test]
+    fn parses_updates_repo_and_builds_urls() {
+        assert_eq!(parse_repo(None), None);
+        assert_eq!(parse_repo(Some("")), None);
+        assert_eq!(parse_repo(Some("invalid")), None);
+        assert_eq!(parse_repo(Some("a/b/c")), None);
+        assert_eq!(
+            parse_repo(Some(" owner/soulshale-inclusive ")),
+            Some("owner/soulshale-inclusive")
+        );
+        assert_eq!(
+            releases_url("owner/soulshale-inclusive"),
+            "https://api.github.com/repos/owner/soulshale-inclusive/releases?per_page=30"
+        );
+        assert_eq!(
+            release_by_tag_url("owner/soulshale-inclusive", "0.1.0-beta.34", "26.4"),
+            "https://api.github.com/repos/owner/soulshale-inclusive/releases/tags/v0.1.0-beta.34%2Bmc26.4"
+        );
+        assert_eq!(
+            downloads_url("owner/soulshale-inclusive"),
+            "https://github.com/owner/soulshale-inclusive/releases"
+        );
+    }
 }

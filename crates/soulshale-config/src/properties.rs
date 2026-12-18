@@ -295,7 +295,7 @@ properties! {
     /// Answer server list pings.
     enable_status: bool = "enable-status", true;
     /// Require chat signing keys from Mojang.
-    enforce_secure_profile: bool = "enforce-secure-profile", true;
+    enforce_secure_profile: bool = "enforce-secure-profile", false;
     /// Kick players not on the whitelist when it is reloaded.
     enforce_whitelist: bool = "enforce-whitelist", false;
     /// Entity tracking range in percent of the default.
@@ -337,13 +337,14 @@ properties! {
     max_tick_time: i64 = "max-tick-time", 60_000;
     /// Maximum world border radius.
     max_world_size: i32 = "max-world-size", 29_999_984, range = [1, 29_999_984];
-    /// Message of the day in the server list. Soulshale's own default; an existing value in
-    /// `server.properties` is kept as it is.
-    motd: String = "motd", "A Soulshale Server".to_owned();
+    /// Message of the day in the server list. Soulshale Inclusive's default is
+    /// `"Minecraft Server"`; an existing value in `server.properties` is kept as it is.
+    motd: String = "motd", "Minecraft Server".to_owned();
     /// Packets larger than this many bytes are compressed; -1 disables compression.
     network_compression_threshold: i32 = "network-compression-threshold", 256;
-    /// Authenticate players with Mojang.
-    online_mode: bool = "online-mode", true;
+    /// Authenticate players with Mojang. Defaults to `false` in Soulshale Inclusive so
+    /// both Microsoft-authenticated and offline clients can join together.
+    online_mode: bool = "online-mode", false;
     /// Permission level of operators.
     op_permission_level: i32 = "op-permission-level", 4, range = [0, 4];
     /// Seconds without players after which the server stops ticking; 0 disables.
@@ -530,16 +531,27 @@ mod tests {
         let path = dir.join(crate::PROPERTIES_FILE);
 
         let fresh = crate::load_properties(&path, true).unwrap();
-        assert_eq!(fresh.motd, "A Soulshale Server");
+        assert_eq!(fresh.motd, "Minecraft Server");
+        assert!(!fresh.online_mode);
+        assert!(!fresh.enforce_secure_profile);
         let written = fs::read_to_string(&path).unwrap();
-        assert!(written.contains("\nmotd=A Soulshale Server\n"), "{written}");
+        assert!(written.contains("\nmotd=Minecraft Server\n"), "{written}");
+        assert!(written.contains("\nonline-mode=false\n"), "{written}");
+        assert!(written.contains("\nenforce-secure-profile=false\n"), "{written}");
 
-        for kept in ["A Minecraft Server", "My server"] {
-            fs::write(&path, format!("motd={kept}\n")).unwrap();
+        for kept in ["A Soulshale Server", "A Minecraft Server", "My server"] {
+            fs::write(
+                &path,
+                format!("motd={kept}\nonline-mode=true\nenforce-secure-profile=true\n"),
+            )
+            .unwrap();
             let loaded = crate::load_properties(&path, true).unwrap();
             assert_eq!(loaded.motd, kept);
+            assert!(loaded.online_mode);
+            assert!(loaded.enforce_secure_profile);
             let written = fs::read_to_string(&path).unwrap();
             assert!(written.contains(&format!("\nmotd={kept}\n")), "{written}");
+            assert!(written.contains("\nonline-mode=true\n"), "{written}");
         }
         let _ = fs::remove_dir_all(&dir);
     }

@@ -21,8 +21,8 @@ pub const DEFAULT_TOML: &str = r#"# soulshale-proxy configuration.
 
 # Address the proxy listens on.
 bind = "0.0.0.0:25577"
-# Authenticate players with Mojang's session server and encrypt (strongly recommended).
-online-mode = true
+# Authenticate players with Mojang's session server and encrypt (default false in Soulshale Inclusive so authenticated and offline players can join together).
+online-mode = false
 # Server list text (& colour codes such as &a work) and the maximum player count shown there.
 motd = "A Soulshale proxy"
 max-players = 500
@@ -193,8 +193,8 @@ map = "Soulshale"
 enabled = false
 # UDP address. Bedrock's default port is 19132.
 bind = "0.0.0.0:19132"
-# Require an Xbox Live login. Off accepts any identity a client claims: only for tests.
-online-mode = true
+# Require an Xbox Live login. Default false in Soulshale Inclusive.
+online-mode = false
 # Prefix of Bedrock players' Java names, so they never collide with Java accounts.
 name-prefix = "."
 # Oldest Bedrock network protocol that may join (0: every version the proxy supports, listed at
@@ -404,7 +404,7 @@ impl Default for Bedrock {
         Self {
             enabled: false,
             bind: SocketAddr::from(([0, 0, 0, 0], 19132)),
-            online_mode: true,
+            online_mode: false,
             name_prefix: ".".to_owned(),
             min_protocol: 0,
             max_connections_per_ip: 8,
@@ -492,7 +492,7 @@ impl Default for ProxyConfig {
         }
         Self {
             bind: SocketAddr::from(([0, 0, 0, 0], 25577)),
-            online_mode: true,
+            online_mode: false,
             motd: "A Soulshale proxy".to_owned(),
             max_players: 500,
             favicon_file: "server-icon.png".to_owned(),
@@ -748,7 +748,7 @@ impl ProxyConfig {
                 .map_err(|e| format!("older-versions: {e}"))?;
         let config = Self {
             bind,
-            online_mode: boolean(&mut t, "online-mode", true)?,
+            online_mode: boolean(&mut t, "online-mode", false)?,
             motd: string(&mut t, "motd", &d.motd)?,
             max_players: i32::try_from(int(&mut t, "max-players", 500, 0, 1_000_000)?)
                 .unwrap_or(500),

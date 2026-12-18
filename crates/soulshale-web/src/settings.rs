@@ -30,6 +30,7 @@ const PROPERTIES: &[&str] = &[
     "max-players",
     "white-list",
     "enforce-whitelist",
+    "online-mode",
     "motd",
 ];
 
