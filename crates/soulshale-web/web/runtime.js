@@ -84,6 +84,42 @@ export function init({ wasm } = {}) {
   }
 }
 
+// Validates a user-entered WebSocket relay gateway URL (`wss://...`, or `ws://` on localhost).
+function validateGateway(url) {
+  if (!url) return PRODUCTION.gateway;
+  const trimmed = String(url).trim();
+  if (!/^wss:\/\/[^\s]+/i.test(trimmed) && !(DEVELOPER && /^ws:\/\/[^\s]+/i.test(trimmed))) {
+    throw new RuntimeError('relay', 'Relay gateway must start with wss:// (ws:// is localhost only).');
+  }
+  return trimmed;
+}
+
+// Validates a user-entered HTTPS relay URL (`https://...`, or `http://` on localhost).
+function validateHttpRelay(url, fallback) {
+  if (!url) return fallback;
+  const trimmed = String(url).trim();
+  if (!/^https:\/\/[^\s]+/i.test(trimmed) && !(DEVELOPER && /^http:\/\/[^\s]+/i.test(trimmed))) {
+    throw new RuntimeError('relay', 'Relay HTTP endpoint must start with https://.');
+  }
+  return trimmed;
+}
+
+// User-configured relay endpoints from the Settings panel (explicitly saved by the user,
+// never read from untrusted URL query parameters on production origins).
+export function configureRelay({ gateway, apiRelay, captcha } = {}) {
+  endpoints.gateway = validateGateway(gateway);
+  endpoints.apiRelay = apiRelay === '' ? '' : validateHttpRelay(apiRelay, PRODUCTION.apiRelay);
+  endpoints.captcha = validateHttpRelay(captcha, PRODUCTION.captcha).replace(/\/$/, '');
+}
+
+export function getRelayEndpoints() {
+  return { ...endpoints };
+}
+
+export function isProductionRelay() {
+  return endpoints.gateway === PRODUCTION.gateway;
+}
+
 // Developer pages only (localhost): another relay gateway, API relay and captcha page, extra
 // environment.
 export function configure({ gateway, apiRelay, captcha, env } = {}) {
@@ -413,8 +449,8 @@ function lastJson(out) {
 
 export const settings = {
   // The form's values: level-name, level-seed, gamemode, difficulty, view-distance,
-  // simulation-distance, max-players, white-list, enforce-whitelist, motd, profile; also
-  // whitelist (names) and world-exists.
+  // simulation-distance, max-players, white-list, enforce-whitelist, online-mode, motd, profile;
+  // also whitelist (names) and world-exists.
   async get(id) {
     const value = await meta(id);
     return exclusive(id, async () => lastJson(await runShell(value, ['settings', 'get'])));
