@@ -1,0 +1,113 @@
+name: Deploy Browser Host to GitHub Pages
+
+on:
+  workflow_run:
+    workflows: ["Inclusive Release"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - 'crates/soulshale-web/web/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Assemble Pages site
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WASI_SDK: wasi-sdk-34.0-x86_64-linux
+      WASI_SDK_SHA256: b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Try fetching web bundle from latest release
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/site" "$RUNNER_TEMP/bundle"
+          url="$(curl -fsSL -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/${{ github.repository }}/releases?per_page=10" \
+            | python3 -c '
+          import json, sys
+          for r in json.load(sys.stdin):
+              if r.get("draft"):
+                  continue
+              for a in r.get("assets", []):
+                  if a.get("name", "").endswith("-web.tar.gz"):
+                      print(a["browser_download_url"])
+                      raise SystemExit(0)
+          ')"
+          if [[ -n "$url" ]]; then
+            echo "Downloading web bundle: $url"
+            curl -fsSL --retry 5 -o "$RUNNER_TEMP/bundle/web.tar.gz" "$url"
+            tar -xzf "$RUNNER_TEMP/bundle/web.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/site"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No release web bundle found yet; will build from source."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Rust and WASI SDK (fallback build)
+        if: steps.fetch.outputs.found != 'true'
+        run: |
+          rustup toolchain install --profile minimal
+          rustup target add wasm32-wasip1-threads
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/wasi-sdk.tar.gz" \
+            "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/$WASI_SDK.tar.gz"
+          echo "$WASI_SDK_SHA256  $RUNNER_TEMP/wasi-sdk.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/wasi-sdk.tar.gz" -C "$RUNNER_TEMP"
+          echo "WASI_SDK_PATH=$RUNNER_TEMP/$WASI_SDK" >> "$GITHUB_ENV"
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.fetch.outputs.found != 'true'
+        with:
+          key: inclusive-pages-web
+
+      - uses: taiki-e/install-action@v2
+        if: steps.fetch.outputs.found != 'true'
+        with:
+          tool: cargo-about
+
+      - name: Build web bundle from source (fallback)
+        if: steps.fetch.outputs.found != 'true'
+        env:
+          SOULSHALE_UPDATES_REPO: ${{ github.repository }}
+        run: |
+          cargo xtask vanilla export "$RUNNER_TEMP/vanilla-data"
+          SOULSHALE_DATA_DIR="$RUNNER_TEMP/vanilla-data" cargo xtask web-bundle "$RUNNER_TEMP/bundle"
+          tar -xzf "$RUNNER_TEMP/bundle/"*-web.tar.gz --strip-components=1 -C "$RUNNER_TEMP/site"
+
+      - name: Overlay latest web UI and GitHub Pages files
+        run: |
+          cp -r crates/soulshale-web/web/. "$RUNNER_TEMP/site/"
+          rm -rf "$RUNNER_TEMP/site/test" "$RUNNER_TEMP/site/package.json"
+          touch "$RUNNER_TEMP/site/.nojekyll"
+          ls -lh "$RUNNER_TEMP/site"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

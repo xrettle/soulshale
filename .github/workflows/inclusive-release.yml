@@ -1,0 +1,220 @@
+name: Inclusive Release
+
+on:
+  push:
+    tags:
+      - 'v*-inclusive'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (defaults to <upstream-version>-inclusive)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  SOULSHALE_UPDATES_REPO: ${{ github.repository }}
+
+concurrency:
+  group: inclusive-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    name: Release metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.info.outputs.tag }}
+      version: ${{ steps.info.outputs.version }}
+      mc: ${{ steps.info.outputs.mc }}
+      stem: ${{ steps.info.outputs.stem }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: info
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ -n "$INPUT_TAG" ]]; then
+            tag="$INPUT_TAG"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            tag="${GITHUB_REF_NAME}"
+          else
+            base="$(tr -d '[:space:]' < .github/upstream-version.txt)"
+            tag="${base}-inclusive"
+          fi
+          version="$(python3 -c '
+          import pathlib, re
+          text = pathlib.Path("Cargo.toml").read_text()
+          m = re.search(r"(?m)^version\s*=\s*\"([^\"]+)\"", text)
+          print(m.group(1) if m else "0.1.0")
+          ')"
+          mc="$(python3 -c '
+          import pathlib, re
+          for p in sorted(pathlib.Path("data").glob("*/version.toml")):
+              text = p.read_text()
+              m = re.search(r"(?m)^id\s*=\s*\"([^\"]+)\"", text)
+              if m:
+                  print(m.group(1))
+                  break
+          ')"
+          mc="${mc:-26.4}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "mc=$mc" >> "$GITHUB_OUTPUT"
+          echo "stem=soulshale-${version}-mc${mc}" >> "$GITHUB_OUTPUT"
+
+  vanilla-data:
+    name: Vanilla data
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install --profile minimal
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/soulshale/vanilla-data
+          key: inclusive-vanilla-data-${{ hashFiles('data/**/version.toml', 'tools/extractor/src/**/*.java', '!tools/extractor/src/**/golden/**') }}
+          restore-keys: inclusive-vanilla-data-
+      - name: Export Vanilla data
+        run: cargo xtask vanilla export "$RUNNER_TEMP/vanilla-data"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vanilla-data
+          path: ${{ runner.temp }}/vanilla-data
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    name: Build ${{ matrix.os }}-${{ matrix.arch }}
+    needs: [meta, vanilla-data]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux, arch: x86_64, runner: ubuntu-latest, target: x86_64-unknown-linux-gnu, exe: soulshale }
+          - { os: linux, arch: aarch64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, exe: soulshale }
+          - { os: macos, arch: aarch64, runner: macos-latest, target: aarch64-apple-darwin, exe: soulshale }
+          - { os: windows, arch: x86_64, runner: windows-latest, target: x86_64-pc-windows-msvc, exe: soulshale.exe }
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install --profile minimal && rustup target add ${{ matrix.target }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: vanilla-data
+          path: ${{ runner.temp }}/vanilla-data
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: inclusive-build-${{ matrix.os }}-${{ matrix.arch }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Generate third-party licences
+        run: |
+          file="$PWD/target/THIRD-PARTY-LICENSES"
+          python=python3
+          if [[ "${{ runner.os }}" == Windows ]]; then file="$(cygpath -m "$file")" python=python; fi
+          "$python" scripts/release/third-party-licenses.py --crate soulshale --target "${{ matrix.target }}" --output "$file"
+          echo "SOULSHALE_THIRD_PARTY_LICENSES=$file" >> "$GITHUB_ENV"
+      - name: Build server binary
+        env:
+          SOULSHALE_DATA_DIR: ${{ runner.temp }}/vanilla-data
+          SOULSHALE_UPDATES_REPO: ${{ github.repository }}
+        run: |
+          cargo build --release --locked -p soulshale --target "${{ matrix.target }}"
+          mkdir -p dist
+          out="dist/${{ needs.meta.outputs.stem }}-${{ matrix.os }}-${{ matrix.arch }}"
+          [[ "${{ matrix.os }}" == windows ]] && out="${out}.exe"
+          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 1
+
+  web:
+    name: Web bundle
+    needs: [meta, vanilla-data]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WASI_SDK: wasi-sdk-34.0-x86_64-linux
+      WASI_SDK_SHA256: b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install --profile minimal && rustup target add wasm32-wasip1-threads
+      - uses: actions/download-artifact@v4
+        with:
+          name: vanilla-data
+          path: ${{ runner.temp }}/vanilla-data
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: inclusive-web
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Install WASI SDK
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/wasi-sdk.tar.gz" \
+            "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/$WASI_SDK.tar.gz"
+          echo "$WASI_SDK_SHA256  $RUNNER_TEMP/wasi-sdk.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/wasi-sdk.tar.gz" -C "$RUNNER_TEMP"
+          echo "WASI_SDK_PATH=$RUNNER_TEMP/$WASI_SDK" >> "$GITHUB_ENV"
+      - name: Build web bundle
+        env:
+          SOULSHALE_DATA_DIR: ${{ runner.temp }}/vanilla-data
+          SOULSHALE_UPDATES_REPO: ${{ github.repository }}
+        run: |
+          cargo xtask web-bundle "$RUNNER_TEMP/web"
+          ls -lh "$RUNNER_TEMP/web"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-bundle
+          path: |
+            ${{ runner.temp }}/web/*.tar.gz
+            ${{ runner.temp }}/web/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: [meta, build, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*'
+          path: artifacts
+          merge-multiple: true
+      - name: Prepare checksums
+        run: |
+          cd artifacts
+          rm -rf vanilla-data
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          notes="Soulshale Inclusive build synced from upstream \`${TAG%-inclusive}\`.
+
+          - Defaults to \`online-mode=false\` and \`enforce-secure-profile=false\` so Microsoft-authenticated and offline clients (such as Horizon offline) can play together.
+          - Default \`motd\` is \`Minecraft Server\` (editable in \`server.properties\` or the browser Settings panel).
+          - Built-in update checks point to \`${REPO}\` so updates never revert to upstream defaults."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            gh release create "$TAG" artifacts/* --title "Soulshale Inclusive $TAG" --notes "$notes"
+          fi

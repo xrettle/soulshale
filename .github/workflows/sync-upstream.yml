@@ -1,0 +1,138 @@
+name: Sync Upstream Soulshale
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional specific upstream tag to sync (defaults to newest release)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Check and merge upstream release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check latest upstream release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ -n "$REQUESTED_TAG" ]]; then
+            tag="$REQUESTED_TAG"
+          else
+            tag="$(curl -fsSL -H 'Accept: application/vnd.github+json' \
+              'https://api.github.com/repos/hthoene/soulshale/releases?per_page=15' \
+              | python3 -c '
+          import json, sys
+          releases = json.load(sys.stdin)
+          for r in releases:
+              if not r.get("draft") and r.get("tag_name", "").startswith("v"):
+                  print(r["tag_name"])
+                  break
+          ')"
+          fi
+          if [[ -z "$tag" ]]; then
+            echo "Could not determine latest upstream release tag" >&2
+            exit 1
+          fi
+          current="$(tr -d '[:space:]' < .github/upstream-version.txt 2>/dev/null || true)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          if [[ "$tag" == "$current" && -z "$REQUESTED_TAG" ]]; then
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            echo "Already synced with $tag"
+          else
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+            echo "New upstream release found: $tag (current: ${current:-none})"
+          fi
+
+      - name: Merge upstream tag
+        if: steps.latest.outputs.updated == 'true'
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.latest.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/hthoene/soulshale.git 2>/dev/null || true
+          git fetch --tags upstream "$TAG"
+
+          if git merge --no-edit "refs/tags/$TAG"; then
+            echo "status=clean" >> "$GITHUB_OUTPUT"
+          else
+            conflicts="$(git diff --name-only --diff-filter=U | tr '\n' ' ')"
+            echo "conflicts=$conflicts" >> "$GITHUB_OUTPUT"
+            git merge --abort
+            echo "status=conflict" >> "$GITHUB_OUTPUT"
+
+            title="Upstream sync conflict for $TAG"
+            body="Automatic merge of \`hthoene/soulshale\` tag \`$TAG\` had conflicts in:\n\n$(printf -- '- %s\n' $conflicts)\n\nResolve locally and push to \`main\`, then run **Inclusive Release**."
+            if ! gh issue list --state open --search "$title in:title" --json number --jq 'length' | grep -qv '^0$'; then
+              gh issue create --title "$title" --body "$(printf '%b' "$body")"
+            fi
+            echo "::warning::Merge conflict for $TAG in: $conflicts"
+            exit 0
+          fi
+
+      - name: Verify inclusive defaults survived merge
+        if: steps.latest.outputs.updated == 'true' && steps.merge.outputs.status == 'clean'
+        env:
+          TAG: ${{ steps.latest.outputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          checks = [
+              ("crates/soulshale-config/src/properties.rs", 'online_mode: bool = "online-mode", false;'),
+              ("crates/soulshale-config/src/properties.rs", 'enforce_secure_profile: bool = "enforce-secure-profile", false;'),
+              ("crates/soulshale-config/src/properties.rs", 'motd: String = "motd", "Minecraft Server".to_owned();'),
+              ("crates/soulshale-config/src/catalogue.rs", 'online_mode: bool = "online-mode", Security, restart = true, vanilla = false;'),
+              ("crates/soulshale-net/src/config.rs", 'online_mode: false,'),
+              ("crates/soulshale-bedrock/src/lib.rs", 'online_mode: false,'),
+              ("crates/soulshale-server/src/updates.rs", 'option_env!("SOULSHALE_UPDATES_REPO")'),
+          ]
+          missing = []
+          for path, needle in checks:
+              text = pathlib.Path(path).read_text(encoding="utf-8")
+              if needle not in text:
+                  missing.append(f"{path}: missing `{needle}`")
+          if missing:
+              print("Inclusive default check failed after merge:\n" + "\n".join(missing), file=sys.stderr)
+              sys.exit(1)
+          print("All inclusive defaults verified.")
+          PY
+
+      - name: Push synced main, tag, and trigger release
+        if: steps.latest.outputs.updated == 'true' && steps.merge.outputs.status == 'clean'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.latest.outputs.tag }}
+        run: |
+          printf '%s\n' "$TAG" > .github/upstream-version.txt
+          git add .github/upstream-version.txt
+          git commit -m "chore: record synced upstream release $TAG"
+          release_tag="${TAG}-inclusive"
+          git push origin main
+          git tag -f "$release_tag"
+          git push origin "refs/tags/$release_tag" --force
+          gh workflow run inclusive-release.yml -f tag="$release_tag"
