@@ -2,6 +2,33 @@
   <img src="docs/assets/logo.svg" width="112" alt="Soulshale logo">
 </p>
 
+<h1 align="center">Soulshale Inclusive</h1>
+
+<p align="center">
+  <b>Vanilla Minecraft in Rust — open to authenticated and offline players alike.</b><br>
+  A minimal, auto-synced fork of <a href="https://github.com/hthoene/soulshale">hthoene/soulshale</a> that defaults to inclusive offline mode (<code>online-mode=false</code>) and ships with GitHub Actions auto-sync and a GitHub Pages browser host.
+</p>
+
+## Soulshale Inclusive changes
+
+- **Inclusive access by default:** `online-mode=false` and `enforce-secure-profile=false` across Java (`server.properties`), Bedrock, proxy, and `NetConfig`. Both Microsoft-authenticated players and offline players (such as Horizon offline) can join the same server at the same time. Set `online-mode=true` anytime if you want strict verification.
+- **Default MOTD:** `"Minecraft Server"` (editable anytime in `server.properties` or in the browser host's Options screen).
+- **Fork-safe auto-updates:** `updates.rs` reads `SOULSHALE_UPDATES_REPO` at build time (set by GitHub Actions to your repository slug) so servers never overwrite themselves with official `hthoene/soulshale` binaries. Local builds without `SOULSHALE_UPDATES_REPO` skip remote update checks.
+- **Automated upstream sync & releases (GitHub Actions):**
+  - `.github/workflows/sync-upstream.yml` checks `hthoene/soulshale` every 6 hours, merges new release tags into `main`, verifies inclusive defaults survived the merge, and triggers a release build (opening a GitHub issue on merge conflicts instead of force-pushing).
+  - `.github/workflows/inclusive-release.yml` builds Linux (`x86_64`, `aarch64`), macOS (`aarch64`), Windows (`x86_64`), and the `soulshale-web` WASM bundle and publishes them to GitHub Releases.
+  - `.github/workflows/pages.yml` deploys the browser host (with `coi-serviceworker.js` for `SharedArrayBuffer` / WASM threads and a Minecraft-inspired Options & Console UI) to GitHub Pages.
+- **Public relay note:** Soulshale's public `tunnel.soulshale.org` relay expects encrypted `online-mode` traffic. For offline browser hosting, configure a self-hosted relay URL (`wss://...`) in **Options → Relay Gateway URL** or switch **Online Mode** ON.
+
+### GitHub setup (zero local builds needed)
+
+1. Push this repo (branch `main`) to your own GitHub repository.
+2. In **Settings → Actions → General**, enable **Read and write permissions** (and allow Actions to create/approve PRs if desired).
+3. In **Settings → Pages**, set **Source** to **GitHub Actions**.
+4. Run **Actions → Sync Upstream Soulshale** (or **Inclusive Release**) to publish the first release and deploy the browser host.
+
+---
+
 <h1 align="center">Soulshale</h1>
 
 <p align="center">
