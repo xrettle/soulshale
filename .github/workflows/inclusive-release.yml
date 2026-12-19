@@ -193,14 +193,18 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: '*'
+          pattern: 'bin-*'
           path: artifacts
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-bundle
+          path: artifacts
       - name: Prepare checksums
         run: |
           cd artifacts
-          rm -rf vanilla-data
-          sha256sum * > SHA256SUMS
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS SHA256SUMS
           cat SHA256SUMS
       - name: Publish release
         env:
@@ -213,8 +217,8 @@ jobs:
           - Defaults to \`online-mode=false\` and \`enforce-secure-profile=false\` so Microsoft-authenticated and offline clients (such as Horizon offline) can play together.
           - Default \`motd\` is \`Minecraft Server\` (editable in \`server.properties\` or the browser Settings panel).
           - Built-in update checks point to \`${REPO}\` so updates never revert to upstream defaults."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" artifacts/* --clobber
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --repo "$REPO" --clobber
           else
-            gh release create "$TAG" artifacts/* --title "Soulshale Inclusive $TAG" --notes "$notes"
+            gh release create "$TAG" artifacts/* --repo "$REPO" --title "Soulshale Inclusive $TAG" --notes "$notes"
           fi
