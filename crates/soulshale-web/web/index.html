@@ -3,261 +3,443 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Soulshale Inclusive — Browser Server Host</title>
-  <meta name="description" content="Host a Soulshale Inclusive Minecraft server right in your browser. Authenticated and offline players can join together.">
+  <title>Soulshale Inclusive 95 — Browser Server Host</title>
+  <meta name="description" content="Host a Soulshale Inclusive Minecraft server right in your browser with a classic Windows 95 interface. Authenticated and offline players can join together.">
   <script src="coi-serviceworker.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body data-view="title">
-  <div class="backdrop" aria-hidden="true"></div>
-  <div class="vignette" aria-hidden="true"></div>
-
-  <!-- TITLE VIEW -->
-  <section id="view-title" class="view view-title" aria-label="Main Menu">
-    <div class="title-lockup">
-      <svg class="wordmark" viewBox="0 0 640 124" role="img" aria-label="Soulshale Inclusive">
-        <defs>
-          <linearGradient id="stoneFace" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#f2f2ef"/>
-            <stop offset="52%" stop-color="#c9c9c4"/>
-            <stop offset="100%" stop-color="#9e9e98"/>
-          </linearGradient>
-          <linearGradient id="grassCap" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#84cf5c"/>
-            <stop offset="100%" stop-color="#4e8c36"/>
-          </linearGradient>
-        </defs>
-        <!-- Extruded block shadow -->
-        <text x="320" y="76" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace" font-weight="900" font-size="74" letter-spacing="5" fill="#1e1e1c" transform="translate(0, 7)">SOULSHALE</text>
-        <text x="320" y="76" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace" font-weight="900" font-size="74" letter-spacing="5" fill="#3a3a35" transform="translate(0, 4)">SOULSHALE</text>
-        <!-- Main crisp block face -->
-        <text x="320" y="76" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace" font-weight="900" font-size="74" letter-spacing="5" fill="url(#stoneFace)" stroke="#1a1a18" stroke-width="5" paint-order="stroke fill">SOULSHALE</text>
-        <!-- Grass-block accent bar -->
-        <rect x="190" y="88" width="260" height="30" fill="#2e241b" stroke="#0f0f0e" stroke-width="4"/>
-        <rect x="192" y="90" width="256" height="8" fill="url(#grassCap)"/>
-        <text x="320" y="111" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace" font-weight="700" font-size="16" letter-spacing="6" fill="#ffffa0">INCLUSIVE</text>
+  <!-- Win95 Desktop Icons -->
+  <nav class="desktop-icons" aria-label="Desktop shortcuts">
+    <button type="button" class="desktop-icon" data-nav="title">
+      <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="2" width="14" height="10" fill="#c3c7cb" stroke="#000" stroke-width="1"/>
+        <rect x="2" y="3" width="12" height="8" fill="#000e7a"/>
+        <rect x="4" y="5" width="8" height="1" fill="#ffffff"/>
+        <rect x="4" y="7" width="6" height="1" fill="#5aa"/>
+        <rect x="5" y="12" width="6" height="2" fill="#868a8e" stroke="#000" stroke-width="0.6"/>
+        <rect x="3" y="14" width="10" height="1" fill="#c3c7cb" stroke="#000" stroke-width="0.6"/>
       </svg>
-      <div class="splash" id="splash-text" aria-hidden="true">Offline &amp; online together!</div>
+      <span>Welcome</span>
+    </button>
+    <button type="button" class="desktop-icon" data-nav="servers">
+      <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="3" width="6" height="2" fill="#e6c35c" stroke="#000" stroke-width="0.8"/>
+        <rect x="1" y="4" width="14" height="10" fill="#ffd966" stroke="#000" stroke-width="0.8"/>
+        <rect x="2" y="5" width="12" height="1" fill="#fff2b2"/>
+        <rect x="2" y="12" width="12" height="1" fill="#b38f2d"/>
+      </svg>
+      <span>My Servers</span>
+    </button>
+    <button type="button" class="desktop-icon" data-nav="console">
+      <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="2" width="14" height="12" fill="#c3c7cb" stroke="#000" stroke-width="0.8"/>
+        <rect x="2" y="3" width="12" height="2" fill="#000e7a"/>
+        <rect x="2" y="6" width="12" height="7" fill="#000000"/>
+        <rect x="3" y="7" width="3" height="1" fill="#ffffff"/>
+        <rect x="3" y="9" width="2" height="1" fill="#c3c7cb"/>
+        <rect x="6" y="9" width="4" height="1" fill="#c3c7cb"/>
+      </svg>
+      <span>MS-DOS Console</span>
+    </button>
+    <button type="button" class="desktop-icon" data-nav="options">
+      <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="2" width="12" height="12" fill="#c3c7cb" stroke="#000" stroke-width="0.8"/>
+        <rect x="4" y="4" width="8" height="2" fill="#868a8e"/>
+        <rect x="5" y="3" width="3" height="4" fill="#e6e6e6" stroke="#000" stroke-width="0.6"/>
+        <rect x="4" y="9" width="8" height="2" fill="#868a8e"/>
+        <rect x="9" y="8" width="3" height="4" fill="#e6e6e6" stroke="#000" stroke-width="0.6"/>
+      </svg>
+      <span>Options</span>
+    </button>
+  </nav>
+
+  <!-- Main Windows 95 Application Window -->
+  <main class="desktop-stage">
+    <section class="r95-modal app-window" role="dialog" aria-labelledby="app-window-title">
+      <!-- Authentic 20px TitleBar -->
+      <header class="r95-titlebar">
+        <svg class="titlebar-icon" width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="1" y="1" width="14" height="14" fill="#5b9944" stroke="#000" stroke-width="1"/>
+          <rect x="2" y="2" width="12" height="4" fill="#80c464"/>
+          <rect x="2" y="6" width="12" height="8" fill="#6a4a30"/>
+        </svg>
+        <span class="r95-titlebar-title" id="app-window-title">Soulshale Inclusive 95 - Browser Server Host</span>
+        <ul class="r95-titlebar-options">
+          <li>
+            <button class="r95-button r95-titlebar-option" type="button" id="btn-win-min" aria-label="Minimize">
+              <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" fill="currentColor"><path d="M0 6.95h9v2.04H0V6.95z"/></svg>
+            </button>
+          </li>
+          <li>
+            <button class="r95-button r95-titlebar-option" type="button" id="btn-win-max" aria-label="Maximize">
+              <svg width="9" height="9" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 0H0v9h9V0zM8 2H1v6h7V2z"/></svg>
+            </button>
+          </li>
+          <li>
+            <button class="r95-button r95-titlebar-option" type="button" id="btn-win-close" aria-label="Return to Welcome">
+              <svg width="8" height="7" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0V0z"/></svg>
+            </button>
+          </li>
+        </ul>
+      </header>
+
+      <!-- Win95 MenuBar -->
+      <ul class="r95-menubar" role="menubar" aria-label="Window menu">
+        <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="title"><u>W</u>elcome</button></li>
+        <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="servers"><u>S</u>ervers</button></li>
+        <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="console"><u>C</u>onsole</button></li>
+        <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="options"><u>O</u>ptions</button></li>
+        <li role="none"><a class="r95-menubar-item" role="menuitem" href="https://github.com/xrettle/soulshale/releases" target="_blank" rel="noopener"><u>R</u>eleases</a></li>
+      </ul>
+
+      <div class="r95-modal-content window-body">
+        <!-- Win95 Tabs Navigation -->
+        <ol class="r95-tablist" role="tablist" aria-label="Views">
+          <li class="r95-tab active" role="tab" aria-selected="true" tabindex="0" data-nav="title" data-tab="title">Welcome</li>
+          <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="servers" data-tab="servers">Servers</li>
+          <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="console" data-tab="console">Console</li>
+          <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="options" data-tab="options">Options</li>
+        </ol>
+
+        <div class="r95-tabpanel view-panel" role="tabpanel">
+          <div id="browser-notice" class="win95-notice" role="status" hidden></div>
+
+          <!-- WELCOME VIEW -->
+          <section id="view-title" class="view view-title" aria-label="Welcome">
+            <div class="welcome-layout">
+              <div class="welcome-sidebar" aria-hidden="true">
+                <div class="sidebar-badge">
+                  <svg width="48" height="48" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <rect x="1" y="1" width="14" height="14" fill="#5b9944" stroke="#000" stroke-width="0.8"/>
+                    <rect x="2" y="2" width="12" height="4" fill="#80c464"/>
+                    <rect x="2" y="6" width="12" height="8" fill="#6a4a30"/>
+                    <rect x="4" y="8" width="2" height="2" fill="#4a311e"/>
+                    <rect x="10" y="10" width="2" height="2" fill="#4a311e"/>
+                    <rect x="7" y="11" width="2" height="2" fill="#785538"/>
+                  </svg>
+                </div>
+                <div class="sidebar-title">Soulshale<br>Inclusive<br>95</div>
+                <div class="sidebar-sub">MC 26.4 / 26.3<br>WASM Edition</div>
+              </div>
+
+              <div class="welcome-main">
+                <h1 class="welcome-heading">Welcome to Soulshale Inclusive</h1>
+                <p class="welcome-copy">
+                  Run a fast Rust Minecraft server directly inside this browser tab.
+                  <strong>Online Mode defaults to OFF</strong> so Microsoft-authenticated and offline
+                  clients (such as Horizon offline) can join the same world together.
+                </p>
+
+                <fieldset class="r95-fieldset welcome-facts">
+                  <legend>Server Defaults</legend>
+                  <div class="fact-row"><span>Default MOTD:</span><span>Minecraft Server</span></div>
+                  <div class="fact-row"><span>Access Mode:</span><span>Inclusive (Microsoft &amp; offline)</span></div>
+                  <div class="fact-row"><span>Storage:</span><span>Private browser storage (OPFS)</span></div>
+                  <div class="fact-row"><span>Updates:</span><span>Auto-synced via GitHub Actions</span></div>
+                </fieldset>
+
+                <div class="welcome-tip" id="splash-text">Offline &amp; online together!</div>
+
+                <div class="welcome-actions">
+                  <button type="button" class="r95-button btn-default-action" id="btn-title-play">Host a Server</button>
+                  <button type="button" class="r95-button" id="btn-title-servers">Select Server...</button>
+                  <button type="button" class="r95-button" id="btn-title-options">Options...</button>
+                  <button type="button" class="r95-button" id="btn-title-console">Console</button>
+                  <a class="r95-button r95-btn-link" href="https://github.com/hthoene/soulshale/releases" target="_blank" rel="noopener">Upstream</a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SERVER LIST VIEW (Win95 Explorer Details Table) -->
+          <section id="view-servers" class="view view-picker" aria-label="Select Server" hidden>
+            <div class="section-intro">
+              <h1 class="section-title">Select Server</h1>
+              <p class="section-subtitle">Choose a browser server or create a new one. Files stay in this browser's private storage.</p>
+            </div>
+
+            <div class="explorer-well" aria-label="Saved servers">
+              <table class="explorer-table">
+                <thead>
+                  <tr>
+                    <th style="width: 30%;">Name</th>
+                    <th style="width: 36%;">Description (MOTD)</th>
+                    <th style="width: 17%;">Mode</th>
+                    <th style="width: 17%;">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="server-list" role="listbox" aria-label="Saved servers"></tbody>
+              </table>
+            </div>
+
+            <div class="picker-footer-row">
+              <span id="servers-summary" class="sunken-status">0 servers</span>
+              <div class="picker-buttons">
+                <button type="button" class="r95-button btn-default-action" id="btn-srv-start" disabled>Start Selected</button>
+                <button type="button" class="r95-button" id="btn-srv-create">New Server...</button>
+                <button type="button" class="r95-button" id="btn-srv-settings" disabled>Options...</button>
+                <button type="button" class="r95-button" id="btn-srv-rename" disabled>Rename</button>
+                <button type="button" class="r95-button" id="btn-srv-console" disabled>Console</button>
+                <button type="button" class="r95-button" id="btn-srv-delete" disabled>Delete</button>
+                <button type="button" class="r95-button" data-nav="title">Back</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- CONSOLE VIEW -->
+          <section id="view-console" class="view view-console" aria-label="Server Console" hidden>
+            <fieldset class="r95-fieldset console-topbox">
+              <legend>Server Control</legend>
+              <div class="console-topbar">
+                <div class="console-identity">
+                  <div class="console-title-row">
+                    <h1 id="console-server-name">No server selected</h1>
+                    <span class="status-badge" id="console-status">STOPPED</span>
+                  </div>
+                  <p class="console-motd" id="console-server-motd">Minecraft Server</p>
+                </div>
+
+                <div class="console-controls">
+                  <label class="r95-checkbox eula-label">
+                    <input type="checkbox" id="eula">
+                    <span class="r95-checkbox-icon"></span>
+                    <span class="r95-checkbox-text">Accept <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">Minecraft EULA</a></span>
+                  </label>
+                  <button type="button" class="r95-button btn-default-action" id="btn-console-start" disabled>Start</button>
+                  <button type="button" class="r95-button" id="btn-console-stop" disabled>Stop</button>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="metrics-strip" aria-label="Live server metrics">
+              <div class="metric-cell"><span class="metric-label">Mode</span><span class="metric-value" id="metric-mode">OFFLINE</span></div>
+              <div class="metric-cell"><span class="metric-label">TPS</span><span class="metric-value lcd-num" id="metric-tps">--</span></div>
+              <div class="metric-cell"><span class="metric-label">MSPT</span><span class="metric-value lcd-num" id="metric-mspt">--</span></div>
+              <div class="metric-cell"><span class="metric-label">Players</span><span class="metric-value lcd-num" id="metric-players">0 / 20</span></div>
+              <div class="metric-cell metric-mem">
+                <span class="metric-label">Memory: <span id="metric-memory">--</span></span>
+                <div class="r95-progress" role="progressbar" id="memory-progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                  <div class="r95-progress-base" id="memory-progress-base">0%</div>
+                  <div class="r95-progress-clip" id="memory-progress-clip" style="width: 0%;">
+                    <div class="r95-progress-fill" id="memory-progress-fill">0%</div>
+                  </div>
+                </div>
+              </div>
+              <div class="metric-cell metric-addr"><span class="metric-label">Address</span><span class="metric-value" id="metric-address">Not connected</span></div>
+            </div>
+
+            <div id="captcha-box" class="win95-notice win95-notice-warn" hidden>
+              <span>Human verification required by the relay before friends can join: </span>
+              <a id="captcha-link" target="_blank" rel="noopener">Open verification window</a>
+            </div>
+
+            <div id="console-output" class="console-log" role="log" aria-live="polite" aria-label="Server output"></div>
+
+            <form id="command-form" class="command-bar">
+              <label class="sr-only" for="command-input">Console command</label>
+              <input id="command-input" class="r95-input command-input" type="text" autocomplete="off" placeholder="Enter console command (help, op &lt;player&gt;, list, stop)..." disabled>
+              <button type="submit" class="r95-button" id="btn-command-send" disabled>Send</button>
+            </form>
+
+            <div class="console-toolbar">
+              <button type="button" class="r95-button" id="btn-console-options">Options...</button>
+              <button type="button" class="r95-button" id="btn-export-world" disabled>Export World</button>
+              <button type="button" class="r95-button" id="btn-export-server" disabled>Export Server</button>
+              <label class="r95-button file-btn">
+                Import ZIP
+                <input type="file" id="import-zip" accept=".zip" hidden>
+              </label>
+              <button type="button" class="r95-button" id="btn-attach-folder" hidden>Attach Folder</button>
+              <button type="button" class="r95-button" id="btn-sync-folder" hidden>Sync Folder</button>
+              <button type="button" class="r95-button" id="btn-detach-folder" hidden>Detach Folder</button>
+              <button type="button" class="r95-button" data-nav="servers">Servers...</button>
+            </div>
+          </section>
+
+          <!-- OPTIONS / SETTINGS VIEW -->
+          <section id="view-options" class="view view-options" aria-label="Server Options" hidden>
+            <form id="options-form" class="options-form">
+              <div class="options-columns">
+                <fieldset class="r95-fieldset">
+                  <legend>Identity &amp; Access</legend>
+
+                  <div class="field">
+                    <label for="opt-name">Server Name:</label>
+                    <input id="opt-name" class="r95-input" type="text" maxlength="64" placeholder="My Server">
+                    <span class="field-hint">Shown in the server list and console header.</span>
+                  </div>
+
+                  <div class="field">
+                    <label for="opt-motd">Description (MOTD):</label>
+                    <input id="opt-motd" class="r95-input" type="text" maxlength="160" placeholder="Minecraft Server">
+                    <span class="field-hint">Displayed in Minecraft's multiplayer server list.</span>
+                  </div>
+
+                  <div class="field">
+                    <label for="opt-online-mode">Player Authentication:</label>
+                    <button type="button" class="r95-button toggle-btn" id="opt-online-mode" aria-pressed="false">
+                      Online Mode: OFF (Inclusive)
+                    </button>
+                    <span class="field-hint">OFF lets Microsoft-authenticated and offline players join together.</span>
+                  </div>
+
+                  <div class="field">
+                    <label for="opt-whitelist">Whitelist:</label>
+                    <button type="button" class="r95-button toggle-btn" id="opt-whitelist" aria-pressed="false">
+                      Whitelist: OFF
+                    </button>
+                  </div>
+
+                  <div class="field">
+                    <label for="opt-memory">Memory Limit:</label>
+                    <div class="r95-dropdown">
+                      <select id="opt-memory">
+                        <option value="512">512 MiB</option>
+                        <option value="1024" selected>1024 MiB (Default)</option>
+                        <option value="1536">1536 MiB</option>
+                        <option value="2048">2048 MiB</option>
+                      </select>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset class="r95-fieldset">
+                  <legend>World Settings</legend>
+
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="opt-gamemode">Game Mode:</label>
+                      <div class="r95-dropdown">
+                        <select id="opt-gamemode">
+                          <option value="survival">Survival</option>
+                          <option value="creative">Creative</option>
+                          <option value="adventure">Adventure</option>
+                          <option value="spectator">Spectator</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="opt-difficulty">Difficulty:</label>
+                      <div class="r95-dropdown">
+                        <select id="opt-difficulty">
+                          <option value="peaceful">Peaceful</option>
+                          <option value="easy">Easy</option>
+                          <option value="normal">Normal</option>
+                          <option value="hard">Hard</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="opt-max-players">Max Players:</label>
+                      <input id="opt-max-players" class="r95-input" type="number" min="1" max="500" value="20">
+                    </div>
+
+                    <div class="field">
+                      <label for="opt-view-distance">View Distance:</label>
+                      <input id="opt-view-distance" class="r95-input" type="number" min="2" max="32" value="10">
+                    </div>
+                  </div>
+
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="opt-sim-distance">Simulation Dist.:</label>
+                      <input id="opt-sim-distance" class="r95-input" type="number" min="2" max="32" value="10">
+                    </div>
+
+                    <div class="field">
+                      <label for="opt-profile">Profile:</label>
+                      <div class="r95-dropdown">
+                        <select id="opt-profile">
+                          <option value="balanced">Balanced (Default)</option>
+                          <option value="vanilla">Vanilla</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="opt-seed">World Seed:</label>
+                    <input id="opt-seed" class="r95-input" type="text" placeholder="Random">
+                    <span class="field-hint">Applies only when creating a new world.</span>
+                  </div>
+                </fieldset>
+              </div>
+
+              <fieldset class="r95-fieldset relay-fieldset">
+                <legend>Network Relay</legend>
+                <div class="field">
+                  <label for="opt-relay">Relay Gateway URL (optional):</label>
+                  <input id="opt-relay" class="r95-input" type="text" placeholder="wss://{host}:25581/ (default public relay)">
+                  <span class="field-hint">
+                    The public <code>tunnel.soulshale.org</code> relay expects encrypted online-mode traffic. For offline browser hosting, enter your own self-hosted relay URL (<code>wss://...</code>) or switch Online Mode ON.
+                  </span>
+                </div>
+              </fieldset>
+
+              <p id="options-status" class="options-status" role="status" aria-live="polite"></p>
+
+              <div class="r95-modal-buttons options-actions">
+                <button type="submit" class="r95-button btn-default-action" id="btn-opt-save">OK</button>
+                <button type="button" class="r95-button" id="btn-opt-cancel">Cancel</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      <!-- Win95 Status Bar -->
+      <div class="window-statusbar" aria-live="polite">
+        <span class="status-slot status-slot-grow" id="statusbar-left">Soulshale Inclusive 95 · Ready</span>
+        <span class="status-slot" id="statusbar-right">Not associated with Mojang.</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Start Menu Popup -->
+  <ul class="r95-list start-menu" id="start-menu" role="menu" aria-label="Start menu" hidden>
+    <li class="start-menu-banner" aria-hidden="true"><span>Soulshale<strong>95</strong></span></li>
+    <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="title">Welcome</button></li>
+    <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="servers">My Servers</button></li>
+    <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="console">MS-DOS Console</button></li>
+    <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="options">Options...</button></li>
+    <li class="r95-list-divider" role="separator"></li>
+    <li role="none"><a class="r95-list-item" role="menuitem" href="https://github.com/xrettle/soulshale/releases" target="_blank" rel="noopener">GitHub Releases</a></li>
+    <li role="none"><a class="r95-list-item" role="menuitem" href="https://github.com/hthoene/soulshale" target="_blank" rel="noopener">Upstream Soulshale</a></li>
+  </ul>
+
+  <!-- Authentic 28px Win95 TaskBar -->
+  <footer class="r95-taskbar">
+    <div class="taskbar-left">
+      <button class="r95-window-btn small" type="button" id="btn-start" aria-expanded="false" aria-controls="start-menu">
+        <svg class="start-flag" width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="2" width="5" height="5" fill="#e03c28"/>
+          <rect x="8" y="2" width="5" height="5" fill="#5b9944"/>
+          <rect x="2" y="8" width="5" height="5" fill="#0066cc"/>
+          <rect x="8" y="8" width="5" height="5" fill="#f0c828"/>
+        </svg>
+        Start
+      </button>
+      <div class="taskbar-divider" aria-hidden="true"></div>
+      <button class="r95-window-btn active" type="button" id="btn-task-window">
+        <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="1" y="1" width="14" height="14" fill="#5b9944" stroke="#000" stroke-width="1"/>
+          <rect x="2" y="2" width="12" height="4" fill="#80c464"/>
+          <rect x="2" y="6" width="12" height="8" fill="#6a4a30"/>
+        </svg>
+        <span id="task-window-label">Soulshale Inclusive 95</span>
+      </button>
     </div>
 
-    <nav class="menu-stack" aria-label="Primary actions">
-      <button type="button" class="mc-btn mc-btn-primary" id="btn-title-play">Host a Server</button>
-      <button type="button" class="mc-btn" id="btn-title-servers">Select Server</button>
-      <button type="button" class="mc-btn" id="btn-title-options">Options...</button>
-      <div class="menu-row">
-        <a class="mc-btn mc-btn-link" href="https://github.com/hthoene/soulshale/releases" target="_blank" rel="noopener">Upstream</a>
-        <button type="button" class="mc-btn" id="btn-title-console">Console</button>
-      </div>
-    </nav>
-
-    <div id="browser-notice" class="notice-banner" role="status" hidden></div>
-
-    <footer class="mc-footer">
-      <span>Soulshale Inclusive · Browser Edition</span>
-      <span>Not an official Minecraft product, nor approved by or associated with Mojang.</span>
-    </footer>
-  </section>
-
-  <!-- SERVER LIST VIEW -->
-  <section id="view-servers" class="view view-picker" aria-label="Select Server" hidden>
-    <header class="view-header">
-      <h1>Select Server</h1>
-      <p class="subtitle">Choose a browser server or create a new one. Files stay in this browser's private storage.</p>
-    </header>
-
-    <div class="picker-well" role="listbox" id="server-list" aria-label="Saved servers"></div>
-
-    <div class="picker-actions">
-      <div class="action-row primary-row">
-        <button type="button" class="mc-btn mc-btn-primary" id="btn-srv-start" disabled>Start Selected Server</button>
-        <button type="button" class="mc-btn" id="btn-srv-create">Create New Server</button>
-      </div>
-      <div class="action-row secondary-row">
-        <button type="button" class="mc-btn" id="btn-srv-settings" disabled>Options...</button>
-        <button type="button" class="mc-btn" id="btn-srv-rename" disabled>Rename</button>
-        <button type="button" class="mc-btn" id="btn-srv-console" disabled>Console</button>
-        <button type="button" class="mc-btn mc-btn-danger" id="btn-srv-delete" disabled>Delete</button>
-        <button type="button" class="mc-btn" data-nav="title">Back</button>
-      </div>
-    </div>
-
-    <footer class="mc-footer">
-      <span id="servers-summary">0 servers</span>
-      <span>Default: offline mode on (Microsoft &amp; offline players together)</span>
-    </footer>
-  </section>
-
-  <!-- CONSOLE VIEW -->
-  <section id="view-console" class="view view-console" aria-label="Server Console" hidden>
-    <header class="console-topbar">
-      <div class="console-identity">
-        <div class="console-title-row">
-          <h1 id="console-server-name">No server selected</h1>
-          <span class="status-pill" id="console-status">STOPPED</span>
-        </div>
-        <p class="console-motd" id="console-server-motd">Minecraft Server</p>
-      </div>
-
-      <div class="console-controls">
-        <label class="eula-check">
-          <input type="checkbox" id="eula">
-          <span>I accept the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">Minecraft EULA</a></span>
-        </label>
-        <button type="button" class="mc-btn mc-btn-primary" id="btn-console-start" disabled>Start</button>
-        <button type="button" class="mc-btn mc-btn-danger" id="btn-console-stop" disabled>Stop</button>
-      </div>
-    </header>
-
-    <div class="metrics-bar" aria-label="Live server metrics">
-      <div class="metric"><span class="metric-label">Mode</span><span class="metric-value" id="metric-mode">OFFLINE</span></div>
-      <div class="metric"><span class="metric-label">TPS</span><span class="metric-value" id="metric-tps">--</span></div>
-      <div class="metric"><span class="metric-label">MSPT</span><span class="metric-value" id="metric-mspt">--</span></div>
-      <div class="metric"><span class="metric-label">Players</span><span class="metric-value" id="metric-players">0 / 20</span></div>
-      <div class="metric"><span class="metric-label">Memory</span><span class="metric-value" id="metric-memory">--</span></div>
-      <div class="metric metric-wide"><span class="metric-label">Address</span><span class="metric-value" id="metric-address">Not connected</span></div>
-    </div>
-
-    <div id="captcha-box" class="notice-banner notice-warn" hidden>
-      <span>Human verification required by the relay before friends can join: </span>
-      <a id="captcha-link" target="_blank" rel="noopener">Open verification window</a>
-    </div>
-
-    <div id="console-output" class="console-log" role="log" aria-live="polite" aria-label="Server output"></div>
-
-    <form id="command-form" class="command-bar">
-      <label class="sr-only" for="command-input">Console command</label>
-      <input id="command-input" class="mc-input command-input" type="text" autocomplete="off" placeholder="Enter console command (help, op &lt;player&gt;, list, stop)..." disabled>
-      <button type="submit" class="mc-btn" id="btn-command-send" disabled>Send</button>
-    </form>
-
-    <div class="console-toolbar">
-      <button type="button" class="mc-btn" id="btn-console-options">Options...</button>
-      <button type="button" class="mc-btn" id="btn-export-world" disabled>Export World</button>
-      <button type="button" class="mc-btn" id="btn-export-server" disabled>Export Server</button>
-      <label class="mc-btn file-btn">
-        Import ZIP
-        <input type="file" id="import-zip" accept=".zip" hidden>
-      </label>
-      <button type="button" class="mc-btn" id="btn-attach-folder" hidden>Attach Folder</button>
-      <button type="button" class="mc-btn" id="btn-sync-folder" hidden>Sync Folder</button>
-      <button type="button" class="mc-btn" id="btn-detach-folder" hidden>Detach Folder</button>
-      <button type="button" class="mc-btn" data-nav="servers">Servers</button>
-    </div>
-  </section>
-
-  <!-- OPTIONS / SETTINGS VIEW -->
-  <section id="view-options" class="view view-options" aria-label="Server Options" hidden>
-    <header class="view-header">
-      <h1>Options</h1>
-      <p class="subtitle">Customize your server name, description, access mode, and world settings.</p>
-    </header>
-
-    <form id="options-form" class="options-panel">
-      <div class="options-grid">
-        <div class="field">
-          <label for="opt-name">Server Name</label>
-          <input id="opt-name" class="mc-input" type="text" maxlength="64" placeholder="My Server">
-          <span class="field-hint">Shown in the server list and console header.</span>
-        </div>
-
-        <div class="field">
-          <label for="opt-motd">Description (MOTD)</label>
-          <input id="opt-motd" class="mc-input" type="text" maxlength="160" placeholder="Minecraft Server">
-          <span class="field-hint">Displayed in Minecraft's multiplayer server list.</span>
-        </div>
-
-        <div class="field">
-          <label for="opt-online-mode">Player Authentication</label>
-          <button type="button" class="mc-btn toggle-btn" id="opt-online-mode" aria-pressed="false">
-            Online Mode: OFF (Inclusive)
-          </button>
-          <span class="field-hint">OFF lets both Microsoft-authenticated and offline players join together.</span>
-        </div>
-
-        <div class="field">
-          <label for="opt-memory">Memory Limit</label>
-          <select id="opt-memory" class="mc-input">
-            <option value="512">512 MiB</option>
-            <option value="1024" selected>1024 MiB (Default)</option>
-            <option value="1536">1536 MiB</option>
-            <option value="2048">2048 MiB</option>
-          </select>
-          <span class="field-hint">Browser tab WebAssembly memory cap.</span>
-        </div>
-
-        <div class="field">
-          <label for="opt-gamemode">Game Mode</label>
-          <select id="opt-gamemode" class="mc-input">
-            <option value="survival">Survival</option>
-            <option value="creative">Creative</option>
-            <option value="adventure">Adventure</option>
-            <option value="spectator">Spectator</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="opt-difficulty">Difficulty</label>
-          <select id="opt-difficulty" class="mc-input">
-            <option value="peaceful">Peaceful</option>
-            <option value="easy">Easy</option>
-            <option value="normal">Normal</option>
-            <option value="hard">Hard</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="opt-max-players">Max Players</label>
-          <input id="opt-max-players" class="mc-input" type="number" min="1" max="500" value="20">
-        </div>
-
-        <div class="field">
-          <label for="opt-view-distance">View Distance</label>
-          <input id="opt-view-distance" class="mc-input" type="number" min="2" max="32" value="10">
-        </div>
-
-        <div class="field">
-          <label for="opt-sim-distance">Simulation Distance</label>
-          <input id="opt-sim-distance" class="mc-input" type="number" min="2" max="32" value="10">
-        </div>
-
-        <div class="field">
-          <label for="opt-seed">World Seed</label>
-          <input id="opt-seed" class="mc-input" type="text" placeholder="Random">
-          <span class="field-hint">Applies only when creating a new world.</span>
-        </div>
-
-        <div class="field">
-          <label for="opt-profile">Performance Profile</label>
-          <select id="opt-profile" class="mc-input">
-            <option value="balanced">Balanced (Default)</option>
-            <option value="vanilla">Vanilla</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="opt-whitelist">Whitelist</label>
-          <button type="button" class="mc-btn toggle-btn" id="opt-whitelist" aria-pressed="false">
-            Whitelist: OFF
-          </button>
-        </div>
-
-        <div class="field field-wide">
-          <label for="opt-relay">Relay Gateway URL (optional)</label>
-          <input id="opt-relay" class="mc-input" type="text" placeholder="wss://{host}:25581/ (default public relay)">
-          <span class="field-hint">
-            The public <code>tunnel.soulshale.org</code> relay expects encrypted online-mode traffic. For offline browser hosting, enter your own self-hosted relay URL (<code>wss://...</code>) or switch Online Mode ON.
-          </span>
-        </div>
-      </div>
-
-      <p id="options-status" class="options-status" role="status" aria-live="polite"></p>
-
-      <div class="options-actions">
-        <button type="submit" class="mc-btn mc-btn-primary" id="btn-opt-save">Done</button>
-        <button type="button" class="mc-btn" id="btn-opt-cancel">Cancel</button>
-      </div>
-    </form>
-  </section>
+    <span class="r95-tooltip-wrapper clock-wrap">
+      <span class="r95-tooltip" role="tooltip" id="clock-tooltip"></span>
+      <span class="r95-taskbar-clock" id="taskbar-clock">12:00</span>
+    </span>
+  </footer>
 </body>
 </html>

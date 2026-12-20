@@ -1,6 +1,5 @@
-// Soulshale Inclusive — Browser Server Host UI
-// Uses Soulshale's runtime.js API directly, with a Minecraft-inspired multi-view shell
-// (Title -> Select Server -> Console / Options) and full support for offline-first hosting.
+// Soulshale Inclusive 95 — Browser Server Host UI
+// Authentic Windows 95 / React95 shell driving Soulshale's runtime.js API directly.
 
 import * as rt from './runtime.js';
 
@@ -15,6 +14,13 @@ const SPLASH_LINES = [
   'Runs right in your tab!',
   'Java, Horizon & Bedrock!',
 ];
+
+const VIEW_TITLES = {
+  title: 'Soulshale Inclusive 95 - Welcome',
+  servers: 'Soulshale Inclusive 95 - Select Server',
+  console: 'Soulshale Inclusive 95 - MS-DOS Console',
+  options: 'Soulshale Inclusive 95 - Options',
+};
 
 const state = {
   view: 'title',
@@ -46,22 +52,52 @@ function saveJson(key, value) {
   } catch {}
 }
 
+function setStatusbar(text) {
+  const el = $('statusbar-left');
+  if (el) el.textContent = text;
+}
+
+function closeStartMenu() {
+  const menu = $('start-menu');
+  const btn = $('btn-start');
+  if (menu) menu.hidden = true;
+  if (btn) {
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
 function showView(name) {
   if (name === 'options') {
     state.returnView = state.view === 'options' ? 'servers' : state.view;
   }
   state.view = name;
   document.body.dataset.view = name;
+  const win = document.querySelector('.app-window');
+  if (win) win.classList.remove('minimized');
+  closeStartMenu();
+
   for (const id of ['title', 'servers', 'console', 'options']) {
     const el = $(`view-${id}`);
     if (el) el.hidden = id !== name;
   }
+  for (const tab of document.querySelectorAll('.r95-tab')) {
+    const active = tab.dataset.tab === name;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  }
+  const titleText = VIEW_TITLES[name] || 'Soulshale Inclusive 95';
+  $('app-window-title').textContent = titleText;
+  $('task-window-label').textContent = titleText.replace('Soulshale Inclusive 95 - ', 'Soulshale: ');
+  setStatusbar(`${titleText} · Ready`);
+
   if (name === 'servers') renderServerList();
   if (name === 'console') renderConsoleHeader();
   if (name === 'options') loadOptionsForm();
 }
 
-function setBanner(message, isWarn = false) {
+function setBanner(message) {
   const banner = $('browser-notice');
   if (!banner) return;
   if (!message) {
@@ -70,7 +106,6 @@ function setBanner(message, isWarn = false) {
     return;
   }
   banner.hidden = false;
-  banner.classList.toggle('notice-warn', isWarn);
   banner.textContent = message;
 }
 
@@ -107,12 +142,27 @@ function applyRelayPref() {
   }
 }
 
+function setMemoryBar(usedMiB, limitMiB) {
+  const pct = limitMiB > 0 ? Math.max(0, Math.min(100, Math.round((usedMiB / limitMiB) * 100))) : 0;
+  const bar = $('memory-progress');
+  const base = $('memory-progress-base');
+  const clip = $('memory-progress-clip');
+  const fill = $('memory-progress-fill');
+  if (!bar || !base || !clip || !fill) return;
+  bar.setAttribute('aria-valuenow', String(pct));
+  const label = `${pct}%`;
+  base.textContent = label;
+  fill.textContent = label;
+  clip.style.width = `${pct}%`;
+  fill.style.width = `${bar.clientWidth || 160}px`;
+}
+
 async function refreshServers() {
   if (state.support?.ok) {
     try {
       state.servers = await rt.servers.list();
     } catch (err) {
-      setBanner(`Storage error: ${err.message}`, true);
+      setBanner(`Storage error: ${err.message}`);
       state.servers = [];
     }
   } else {
@@ -132,65 +182,56 @@ function renderServerList() {
   $('servers-summary').textContent = `${state.servers.length} server${state.servers.length === 1 ? '' : 's'}`;
 
   if (state.servers.length === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'picker-empty';
-    empty.textContent = 'No servers yet. Click "Create New Server" to start hosting.';
-    listEl.append(empty);
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.className = 'picker-empty-cell';
+    td.textContent = 'No servers yet. Click "New Server..." to create one.';
+    tr.append(td);
+    listEl.append(tr);
     updateControls();
     return;
   }
 
   for (const srv of state.servers) {
     const meta = cachedMeta(srv.id);
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'server-row';
-    row.setAttribute('role', 'option');
-    row.setAttribute('aria-selected', String(srv.id === state.selectedId));
-    if (srv.id === state.selectedId) row.classList.add('selected');
+    const tr = document.createElement('tr');
+    tr.tabIndex = 0;
+    tr.setAttribute('role', 'option');
+    tr.setAttribute('aria-selected', String(srv.id === state.selectedId));
+    if (srv.id === state.selectedId) tr.classList.add('selected');
 
-    const main = document.createElement('div');
-    main.className = 'server-row-main';
+    const nameTd = document.createElement('td');
+    nameTd.textContent = srv.name || 'My Server';
 
-    const title = document.createElement('div');
-    title.className = 'server-row-name';
-    title.textContent = srv.name || 'My Server';
+    const motdTd = document.createElement('td');
+    motdTd.textContent = meta.motd || 'Minecraft Server';
 
-    const motd = document.createElement('div');
-    motd.className = 'server-row-motd';
-    motd.textContent = meta.motd || 'Minecraft Server';
+    const modeTd = document.createElement('td');
+    modeTd.textContent = meta.onlineMode ? 'Online Auth' : 'Inclusive';
 
-    const info = document.createElement('div');
-    info.className = 'server-row-meta';
-    info.textContent = `ID: ${srv.id}${srv.folder ? ` · Folder: ${srv.folder.name}` : ''}`;
+    const statusTd = document.createElement('td');
+    statusTd.textContent = srv.running || (state.session && state.selectedId === srv.id) ? 'Running' : 'Stopped';
 
-    main.append(title, motd, info);
-
-    const badge = document.createElement('span');
-    badge.className = 'status-pill';
-    if (srv.running || (state.session && state.selectedId === srv.id)) {
-      badge.dataset.state = 'running';
-      badge.textContent = 'RUNNING';
-    } else if (meta.onlineMode) {
-      badge.dataset.state = 'online';
-      badge.textContent = 'ONLINE AUTH';
-    } else {
-      badge.dataset.state = 'offline';
-      badge.textContent = 'INCLUSIVE';
-    }
-
-    row.append(main, badge);
-    row.addEventListener('click', () => {
+    tr.append(nameTd, motdTd, modeTd, statusTd);
+    const selectRow = () => {
       state.selectedId = srv.id;
       renderServerList();
       renderConsoleHeader();
       updateControls();
+    };
+    tr.addEventListener('click', selectRow);
+    tr.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectRow();
+      }
     });
-    row.addEventListener('dblclick', () => {
-      state.selectedId = srv.id;
+    tr.addEventListener('dblclick', () => {
+      selectRow();
       showView('console');
     });
-    listEl.append(row);
+    listEl.append(tr);
   }
   updateControls();
 }
@@ -358,11 +399,7 @@ async function saveOptions(event) {
   const relayGateway = $('opt-relay').value.trim();
 
   try {
-    if (relayGateway) {
-      rt.configureRelay({ gateway: relayGateway });
-    } else {
-      rt.configureRelay({ gateway: '' });
-    }
+    rt.configureRelay({ gateway: relayGateway || '' });
   } catch (err) {
     $('options-status').textContent = err.message;
     return;
@@ -411,19 +448,22 @@ function handleEvent(ev) {
   if (ev.event === 'ready') {
     $('console-status').textContent = 'READY';
     $('console-status').dataset.state = 'running';
+    setStatusbar('Server running');
   } else if (ev.event === 'stopping') {
     $('console-status').textContent = 'STOPPING';
     $('console-status').dataset.state = '';
+    setStatusbar('Stopping server...');
   } else if (ev.event === 'stats') {
     if (typeof ev.tps === 'number') $('metric-tps').textContent = ev.tps.toFixed(1);
-    if (typeof ev.mspt === 'number') $('metric-mspt').textContent = `${ev.mspt.toFixed(1)} ms`;
+    if (typeof ev.mspt === 'number') $('metric-mspt').textContent = `${ev.mspt.toFixed(1)}`;
     if (typeof ev.players === 'number' && typeof ev.maxPlayers === 'number') {
       $('metric-players').textContent = `${ev.players} / ${ev.maxPlayers}`;
     }
     if (typeof ev.memoryUsed === 'number') {
       const used = Math.round(ev.memoryUsed / (1024 * 1024));
-      const limit = ev.memoryLimit ? ` / ${Math.round(ev.memoryLimit / (1024 * 1024))}` : '';
-      $('metric-memory').textContent = `${used}${limit} MiB`;
+      const limit = ev.memoryLimit ? Math.round(ev.memoryLimit / (1024 * 1024)) : state.prefs.memoryMiB || 1024;
+      $('metric-memory').textContent = `${used}/${limit} MiB`;
+      setMemoryBar(used, limit);
     }
   } else if (ev.event === 'players') {
     $('metric-players').textContent = `${ev.online ?? 0} / ${ev.max ?? 20}`;
@@ -469,6 +509,7 @@ async function startServer() {
     appendConsole(`Starting "${srv.name}" (${defaults.memoryMiB} MiB, ${defaults.cores} cores)...\n`);
     $('console-status').textContent = 'STARTING';
     $('console-status').dataset.state = '';
+    setStatusbar(`Starting ${srv.name}...`);
 
     state.session = await rt.start(srv.id, {
       eulaAccepted: $('eula').checked,
@@ -483,6 +524,7 @@ async function startServer() {
         $('metric-mspt').textContent = '--';
         $('metric-address').textContent = 'Stopped';
         $('captcha-box').hidden = true;
+        setMemoryBar(0, state.prefs.memoryMiB || 1024);
         renderConsoleHeader();
         updateControls();
         refreshServers();
@@ -519,26 +561,65 @@ async function exportZip(what) {
   }
 }
 
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  $('taskbar-clock').textContent = `${hh}:${mm}`;
+  $('clock-tooltip').textContent = now.toLocaleDateString(undefined, {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 function wireEvents() {
   for (const el of document.querySelectorAll('[data-nav]')) {
     el.addEventListener('click', () => showView(el.dataset.nav));
+    if (el.getAttribute('role') === 'tab') {
+      el.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          showView(el.dataset.nav);
+        }
+      });
+    }
   }
+
+  const win = document.querySelector('.app-window');
+  $('btn-win-min').addEventListener('click', () => win?.classList.toggle('minimized'));
+  $('btn-win-max').addEventListener('click', () => {
+    win?.classList.remove('minimized');
+    win?.classList.toggle('maximized');
+  });
+  $('btn-win-close').addEventListener('click', () => showView('title'));
+  $('btn-task-window').addEventListener('click', () => win?.classList.remove('minimized'));
+
+  $('btn-start').addEventListener('click', (event) => {
+    event.stopPropagation();
+    const menu = $('start-menu');
+    const open = menu.hidden;
+    menu.hidden = !open;
+    $('btn-start').classList.toggle('active', open);
+    $('btn-start').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', (event) => {
+    if (!$('start-menu').hidden && !event.target.closest('#start-menu, #btn-start')) {
+      closeStartMenu();
+    }
+  });
 
   $('btn-title-play').addEventListener('click', async () => {
     await refreshServers();
-    if (!state.selectedId) {
-      showView('servers');
-    } else {
-      showView('console');
-    }
+    showView(state.selectedId ? 'console' : 'servers');
   });
   $('btn-title-servers').addEventListener('click', () => showView('servers'));
   $('btn-title-options').addEventListener('click', () => showView('options'));
   $('btn-title-console').addEventListener('click', () => showView('console'));
 
-  $('btn-srv-create').addEventListener('click', () => createServer().catch((e) => setBanner(e.message, true)));
-  $('btn-srv-rename').addEventListener('click', () => renameServer().catch((e) => setBanner(e.message, true)));
-  $('btn-srv-delete').addEventListener('click', () => deleteServer().catch((e) => setBanner(e.message, true)));
+  $('btn-srv-create').addEventListener('click', () => createServer().catch((e) => setBanner(e.message)));
+  $('btn-srv-rename').addEventListener('click', () => renameServer().catch((e) => setBanner(e.message)));
+  $('btn-srv-delete').addEventListener('click', () => deleteServer().catch((e) => setBanner(e.message)));
   $('btn-srv-settings').addEventListener('click', () => showView('options'));
   $('btn-srv-console').addEventListener('click', () => showView('console'));
   $('btn-srv-start').addEventListener('click', () => showView('console'));
@@ -637,6 +718,12 @@ function wireEvents() {
   $('options-form').addEventListener('submit', saveOptions);
   $('btn-opt-cancel').addEventListener('click', () => showView(state.returnView || 'servers'));
 
+  window.addEventListener('resize', () => {
+    const fill = $('memory-progress-fill');
+    const bar = $('memory-progress');
+    if (fill && bar) fill.style.width = `${bar.clientWidth || 160}px`;
+  });
+
   window.addEventListener('beforeunload', (event) => {
     if (state.session) event.preventDefault();
   });
@@ -644,6 +731,8 @@ function wireEvents() {
 
 async function init() {
   $('splash-text').textContent = SPLASH_LINES[Math.floor(Math.random() * SPLASH_LINES.length)];
+  updateClock();
+  setInterval(updateClock, 15000);
   wireEvents();
 
   const params = new URLSearchParams(location.search);
@@ -678,11 +767,11 @@ async function init() {
     const missing = (state.support?.missing || ['cross-origin isolation']).join(', ');
     setBanner(
       `Browser server runtime needs: ${missing}. On GitHub Pages, refresh once after the first visit so the isolation worker activates.`,
-      true,
     );
   }
 
+  setMemoryBar(0, state.prefs.memoryMiB || 1024);
   await refreshServers();
 }
 
-init().catch((err) => setBanner(`Failed to initialize: ${err.message}`, true));
+init().catch((err) => setBanner(`Failed to initialize: ${err.message}`));
