@@ -1289,7 +1289,7 @@ a:visited {
 }
 
 .start-menu-banner {
-  grid-row: 1 / span 7;
+  grid-row: 1 / span 8;
   background: linear-gradient(180deg, #000e7a 0%, #7f787f 100%);
   color: #c3c7cb;
   display: flex;
@@ -1308,6 +1308,74 @@ a:visited {
 
 .start-menu > li:not(.start-menu-banner) {
   grid-column: 2;
+}
+
+/* Minecraft § color formatting inside MS-DOS Console */
+.mc-c-0 { color: #868a8e; }
+.mc-c-1 { color: #5555ff; }
+.mc-c-2 { color: #36b336; }
+.mc-c-3 { color: #36b3b3; }
+.mc-c-4 { color: #d94141; }
+.mc-c-5 { color: #c44bc4; }
+.mc-c-6 { color: #ffaa00; }
+.mc-c-7 { color: #c3c7cb; }
+.mc-c-8 { color: #808080; }
+.mc-c-9 { color: #5588ff; }
+.mc-c-a { color: #55ff55; }
+.mc-c-b { color: #55ffff; }
+.mc-c-c { color: #ff5555; }
+.mc-c-d { color: #ff55ff; }
+.mc-c-e { color: #ffff55; }
+.mc-c-f { color: #ffffff; }
+.mc-c-l { font-weight: bold; }
+.mc-c-n { text-decoration: underline; }
+.mc-c-o { font-style: italic; }
+
+.inline-link-btn {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--r95-color-anchor);
+  text-decoration: underline;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Google Cloud View */
+.cloud-auth-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.setup-steps {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  line-height: 1.4;
+}
+
+.setup-steps li {
+  margin-bottom: 4px;
+}
+
+.cloud-shell-field {
+  margin-top: 6px;
+}
+
+.cloud-cmd-row {
+  grid-template-columns: minmax(0, 1fr) 70px;
+}
+
+.cloud-well {
+  flex: 1 1 170px;
+  min-height: 150px;
+  max-height: 220px;
+}
+
+.view-cloud code {
+  font-family: 'Courier New', ui-monospace, monospace;
 }
 
 /* Responsive */

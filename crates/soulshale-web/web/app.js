@@ -2,10 +2,12 @@
 // Authentic Windows 95 / React95 shell driving Soulshale's runtime.js API directly.
 
 import * as rt from './runtime.js';
+import * as gcp from './gcp.js';
 
 const $ = (id) => document.getElementById(id);
 const PREFS_KEY = 'soulshale_inclusive_prefs_v1';
 const META_CACHE_KEY = 'soulshale_inclusive_meta_v1';
+const GCP_PREFS_KEY = 'soulshale_inclusive_gcp_v1';
 const SPLASH_LINES = [
   'Offline & online together!',
   'No account required!',
@@ -20,6 +22,7 @@ const VIEW_TITLES = {
   servers: 'Soulshale Inclusive 95 - Select Server',
   console: 'Soulshale Inclusive 95 - MS-DOS Console',
   options: 'Soulshale Inclusive 95 - Options',
+  cloud: 'Soulshale Inclusive 95 - Google Cloud',
 };
 
 const state = {
@@ -34,6 +37,9 @@ const state = {
   worldExists: false,
   prefs: loadJson(PREFS_KEY, { memoryMiB: 1024, relayGateway: '' }),
   metaCache: loadJson(META_CACHE_KEY, {}),
+  gcpPrefs: loadJson(GCP_PREFS_KEY, { projectId: '', clientId: '', zone: 'us-west1-b' }),
+  gcpVms: [],
+  gcpSelectedVm: null,
   fallbackList: [],
 };
 
@@ -77,7 +83,7 @@ function showView(name) {
   if (win) win.classList.remove('minimized');
   closeStartMenu();
 
-  for (const id of ['title', 'servers', 'console', 'options']) {
+  for (const id of ['title', 'servers', 'console', 'options', 'cloud']) {
     const el = $(`view-${id}`);
     if (el) el.hidden = id !== name;
   }
@@ -95,6 +101,7 @@ function showView(name) {
   if (name === 'servers') renderServerList();
   if (name === 'console') renderConsoleHeader();
   if (name === 'options') loadOptionsForm();
+  if (name === 'cloud') renderCloudView();
 }
 
 function setBanner(message) {
@@ -112,7 +119,43 @@ function setBanner(message) {
 function appendConsole(text) {
   const out = $('console-output');
   const nearBottom = out.scrollTop + out.clientHeight >= out.scrollHeight - 12;
-  out.append(text);
+  const frag = document.createDocumentFragment();
+  const parts = String(text).split(/(§[0-9a-fklmnor])/gi);
+  let colorClass = '';
+  let bold = false;
+  let underline = false;
+  let italic = false;
+  for (const part of parts) {
+    if (!part) continue;
+    if (part.length === 2 && part[0] === '§') {
+      const code = part[1].toLowerCase();
+      if (code === 'r') {
+        colorClass = '';
+        bold = underline = italic = false;
+      } else if (code === 'l') {
+        bold = true;
+      } else if (code === 'n') {
+        underline = true;
+      } else if (code === 'o') {
+        italic = true;
+      } else if (/^[0-9a-f]$/.test(code)) {
+        colorClass = `mc-c-${code}`;
+      }
+      continue;
+    }
+    const classes = [colorClass, bold ? 'mc-c-l' : '', underline ? 'mc-c-n' : '', italic ? 'mc-c-o' : '']
+      .filter(Boolean)
+      .join(' ');
+    if (classes) {
+      const span = document.createElement('span');
+      span.className = classes;
+      span.textContent = part;
+      frag.append(span);
+    } else {
+      frag.append(part);
+    }
+  }
+  out.append(frag);
   if (out.textContent.length > 400000) {
     out.textContent = out.textContent.slice(-300000);
   }
@@ -468,7 +511,15 @@ function handleEvent(ev) {
   } else if (ev.event === 'players') {
     $('metric-players').textContent = `${ev.online ?? 0} / ${ev.max ?? 20}`;
   } else if (ev.event === 'tunnel') {
-    $('metric-address').textContent = ev.address || ev.state || 'Connecting...';
+    if (ev.address) {
+      $('metric-address').textContent = ev.address;
+      $('relay-hint-box').hidden = true;
+    } else if ((ev.state === 'reconnecting' || ev.state === 'offline') && rt.isProductionRelay()) {
+      $('metric-address').textContent = 'No relay (local only)';
+      $('relay-hint-box').hidden = false;
+    } else {
+      $('metric-address').textContent = ev.state || 'Connecting...';
+    }
   } else if (ev.event === 'captcha' && ev.url) {
     $('captcha-link').href = ev.url;
     $('captcha-box').hidden = false;
@@ -481,6 +532,7 @@ async function startServer() {
   showView('console');
   $('console-output').textContent = '';
   $('captcha-box').hidden = true;
+  $('relay-hint-box').hidden = true;
   applyRelayPref();
 
   try {
@@ -524,6 +576,7 @@ async function startServer() {
         $('metric-mspt').textContent = '--';
         $('metric-address').textContent = 'Stopped';
         $('captcha-box').hidden = true;
+        $('relay-hint-box').hidden = true;
         setMemoryBar(0, state.prefs.memoryMiB || 1024);
         renderConsoleHeader();
         updateControls();
@@ -573,6 +626,111 @@ function updateClock() {
   });
 }
 
+function saveGcpPrefs() {
+  state.gcpPrefs = {
+    projectId: $('gcp-project').value.trim(),
+    clientId: $('gcp-client-id').value.trim(),
+    zone: $('gcp-zone').value || 'us-west1-b',
+  };
+  saveJson(GCP_PREFS_KEY, state.gcpPrefs);
+}
+
+function setGcpStatus(text) {
+  const el = $('gcp-status');
+  if (el) el.textContent = text;
+}
+
+function updateGcpControls() {
+  const authed = gcp.isSignedIn();
+  const vm = state.gcpVms.find((v) => v.name === state.gcpSelectedVm) || null;
+  const badge = $('gcp-auth-status');
+  badge.textContent = authed ? 'Signed in' : 'Signed out';
+  badge.dataset.state = authed ? 'running' : 'offline';
+
+  $('btn-gcp-signout').disabled = !authed;
+  $('btn-gcp-create').disabled = !authed;
+  $('btn-gcp-refresh').disabled = !authed;
+  $('btn-gcp-start').disabled = !authed || !vm || vm.status === 'RUNNING';
+  $('btn-gcp-stop').disabled = !authed || !vm || vm.status !== 'RUNNING';
+  $('btn-gcp-copy-ip').disabled = !vm || !vm.address;
+  $('btn-gcp-delete').disabled = !authed || !vm;
+}
+
+function renderGcpVms() {
+  const tbody = $('gcp-vm-list');
+  tbody.replaceChildren();
+  if (!gcp.isSignedIn()) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    td.className = 'picker-empty-cell';
+    td.textContent = 'Sign in with Google above and click Refresh to view your VMs.';
+    tr.append(td);
+    tbody.append(tr);
+    updateGcpControls();
+    return;
+  }
+  if (state.gcpVms.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    td.className = 'picker-empty-cell';
+    td.textContent = 'No VMs in this zone yet. Click "Create Free Server" to launch an e2-micro.';
+    tr.append(td);
+    tbody.append(tr);
+    updateGcpControls();
+    return;
+  }
+  for (const vm of state.gcpVms) {
+    const tr = document.createElement('tr');
+    tr.tabIndex = 0;
+    tr.setAttribute('role', 'option');
+    tr.setAttribute('aria-selected', String(vm.name === state.gcpSelectedVm));
+    if (vm.name === state.gcpSelectedVm) tr.classList.add('selected');
+
+    for (const val of [vm.name, vm.machine, vm.zone, vm.address || '-', vm.status]) {
+      const td = document.createElement('td');
+      td.textContent = val;
+      tr.append(td);
+    }
+    const selectVm = () => {
+      state.gcpSelectedVm = vm.name;
+      renderGcpVms();
+    };
+    tr.addEventListener('click', selectVm);
+    tr.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectVm();
+      }
+    });
+    tbody.append(tr);
+  }
+  updateGcpControls();
+}
+
+function renderCloudView() {
+  $('gcp-project').value = state.gcpPrefs.projectId || '';
+  $('gcp-client-id').value = state.gcpPrefs.clientId || '';
+  $('gcp-zone').value = state.gcpPrefs.zone || 'us-west1-b';
+  renderGcpVms();
+}
+
+async function refreshGcpVms() {
+  saveGcpPrefs();
+  setGcpStatus('Loading VMs from Google Cloud...');
+  try {
+    state.gcpVms = await gcp.listInstances(state.gcpPrefs.projectId, state.gcpPrefs.zone);
+    if (!state.gcpVms.some((v) => v.name === state.gcpSelectedVm)) {
+      state.gcpSelectedVm = state.gcpVms[0]?.name || null;
+    }
+    setGcpStatus(`Loaded ${state.gcpVms.length} VM${state.gcpVms.length === 1 ? '' : 's'} in ${state.gcpPrefs.zone}.`);
+  } catch (err) {
+    setGcpStatus(`Error: ${err.message}`);
+  }
+  renderGcpVms();
+}
+
 function wireEvents() {
   for (const el of document.querySelectorAll('[data-nav]')) {
     el.addEventListener('click', () => showView(el.dataset.nav));
@@ -614,8 +772,125 @@ function wireEvents() {
     showView(state.selectedId ? 'console' : 'servers');
   });
   $('btn-title-servers').addEventListener('click', () => showView('servers'));
+  $('btn-title-cloud').addEventListener('click', () => showView('cloud'));
   $('btn-title-options').addEventListener('click', () => showView('options'));
   $('btn-title-console').addEventListener('click', () => showView('console'));
+
+  $('gcp-project').addEventListener('change', saveGcpPrefs);
+  $('gcp-client-id').addEventListener('change', saveGcpPrefs);
+  $('gcp-zone').addEventListener('change', () => {
+    saveGcpPrefs();
+    if (gcp.isSignedIn()) refreshGcpVms();
+  });
+
+  $('btn-gcp-signin').addEventListener('click', async () => {
+    saveGcpPrefs();
+    setGcpStatus('Opening Google sign-in...');
+    try {
+      await gcp.signIn(state.gcpPrefs.clientId);
+      setGcpStatus('Signed in! Loading your VMs...');
+      if (state.gcpPrefs.projectId) {
+        await refreshGcpVms();
+      } else {
+        setGcpStatus('Signed in! Enter your Project ID and click Refresh.');
+        updateGcpControls();
+      }
+    } catch (err) {
+      setGcpStatus(`Sign-in failed: ${err.message}`);
+      updateGcpControls();
+    }
+  });
+
+  $('btn-gcp-signout').addEventListener('click', () => {
+    gcp.signOut();
+    state.gcpVms = [];
+    state.gcpSelectedVm = null;
+    setGcpStatus('Signed out.');
+    renderGcpVms();
+  });
+
+  $('btn-gcp-refresh').addEventListener('click', refreshGcpVms);
+
+  $('btn-gcp-create').addEventListener('click', async () => {
+    saveGcpPrefs();
+    const name = prompt('Google Cloud VM name (lowercase, letters/digits/hyphens):', 'soulshale-mc')?.trim();
+    if (!name) return;
+    const srv = selectedServer();
+    const meta = srv ? cachedMeta(srv.id) : { motd: 'Minecraft Server', onlineMode: false };
+    setGcpStatus(`Creating Always Free e2-micro "${name}" in ${state.gcpPrefs.zone}...`);
+    try {
+      await gcp.createFreeServer({
+        projectId: state.gcpPrefs.projectId,
+        zone: state.gcpPrefs.zone,
+        name,
+        motd: meta.motd || 'Minecraft Server',
+        maxPlayers: 20,
+        onlineMode: Boolean(meta.onlineMode),
+      });
+      setGcpStatus(`Created "${name}"! Click Refresh in ~15s for its external IP (first boot installs Soulshale in ~1-2 min).`);
+      setTimeout(() => {
+        if (gcp.isSignedIn()) refreshGcpVms();
+      }, 6000);
+    } catch (err) {
+      setGcpStatus(`Create failed: ${err.message}`);
+    }
+  });
+
+  $('btn-gcp-start').addEventListener('click', async () => {
+    if (!state.gcpSelectedVm) return;
+    setGcpStatus(`Starting ${state.gcpSelectedVm}...`);
+    try {
+      await gcp.startInstance(state.gcpPrefs.projectId, state.gcpPrefs.zone, state.gcpSelectedVm);
+      setTimeout(refreshGcpVms, 3000);
+    } catch (err) {
+      setGcpStatus(`Start failed: ${err.message}`);
+    }
+  });
+
+  $('btn-gcp-stop').addEventListener('click', async () => {
+    if (!state.gcpSelectedVm) return;
+    setGcpStatus(`Stopping ${state.gcpSelectedVm}...`);
+    try {
+      await gcp.stopInstance(state.gcpPrefs.projectId, state.gcpPrefs.zone, state.gcpSelectedVm);
+      setTimeout(refreshGcpVms, 3000);
+    } catch (err) {
+      setGcpStatus(`Stop failed: ${err.message}`);
+    }
+  });
+
+  $('btn-gcp-copy-ip').addEventListener('click', async () => {
+    const vm = state.gcpVms.find((v) => v.name === state.gcpSelectedVm);
+    if (!vm?.address) return;
+    try {
+      await navigator.clipboard.writeText(vm.address);
+      setGcpStatus(`Copied ${vm.address} to clipboard!`);
+    } catch {
+      prompt('Copy server address:', vm.address);
+    }
+  });
+
+  $('btn-gcp-copy-cmd').addEventListener('click', async () => {
+    const cmd = $('gcp-shell-cmd').value;
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setGcpStatus('Copied Cloud Shell command to clipboard!');
+    } catch {
+      $('gcp-shell-cmd').select();
+    }
+  });
+
+  $('btn-gcp-delete').addEventListener('click', async () => {
+    if (!state.gcpSelectedVm) return;
+    if (!confirm(`Delete Google Cloud VM "${state.gcpSelectedVm}" and its disk permanently?`)) return;
+    setGcpStatus(`Deleting ${state.gcpSelectedVm}...`);
+    try {
+      await gcp.deleteInstance(state.gcpPrefs.projectId, state.gcpPrefs.zone, state.gcpSelectedVm);
+      state.gcpSelectedVm = null;
+      setTimeout(refreshGcpVms, 3000);
+    } catch (err) {
+      setGcpStatus(`Delete failed: ${err.message}`);
+    }
+  });
 
   $('btn-srv-create').addEventListener('click', () => createServer().catch((e) => setBanner(e.message)));
   $('btn-srv-rename').addEventListener('click', () => renameServer().catch((e) => setBanner(e.message)));
@@ -737,7 +1012,7 @@ async function init() {
 
   const params = new URLSearchParams(location.search);
   const requestedView = params.get('view');
-  if (requestedView && ['title', 'servers', 'console', 'options'].includes(requestedView)) {
+  if (requestedView && ['title', 'servers', 'console', 'options', 'cloud'].includes(requestedView)) {
     showView(requestedView);
   }
 

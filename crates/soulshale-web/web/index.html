@@ -53,6 +53,16 @@
       </svg>
       <span>Options</span>
     </button>
+    <button type="button" class="desktop-icon" data-nav="cloud">
+      <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="4" y="5" width="8" height="3" fill="#ffffff" stroke="#000" stroke-width="0.6"/>
+        <rect x="2" y="7" width="12" height="4" fill="#ffffff" stroke="#000" stroke-width="0.6"/>
+        <rect x="5" y="6" width="6" height="2" fill="#e6e6e6"/>
+        <rect x="3" y="8" width="10" height="2" fill="#5aa"/>
+        <rect x="6" y="12" width="4" height="2" fill="#868a8e" stroke="#000" stroke-width="0.6"/>
+      </svg>
+      <span>Google Cloud</span>
+    </button>
   </nav>
 
   <!-- Main Windows 95 Application Window -->
@@ -91,6 +101,7 @@
         <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="servers"><u>S</u>ervers</button></li>
         <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="console"><u>C</u>onsole</button></li>
         <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="options"><u>O</u>ptions</button></li>
+        <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="cloud"><u>G</u>oogle Cloud</button></li>
         <li role="none"><a class="r95-menubar-item" role="menuitem" href="https://github.com/xrettle/soulshale/releases" target="_blank" rel="noopener"><u>R</u>eleases</a></li>
       </ul>
 
@@ -101,6 +112,7 @@
           <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="servers" data-tab="servers">Servers</li>
           <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="console" data-tab="console">Console</li>
           <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="options" data-tab="options">Options</li>
+          <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="cloud" data-tab="cloud">Google Cloud</li>
         </ol>
 
         <div class="r95-tabpanel view-panel" role="tabpanel">
@@ -144,6 +156,7 @@
 
                 <div class="welcome-actions">
                   <button type="button" class="r95-button btn-default-action" id="btn-title-play">Host a Server</button>
+                  <button type="button" class="r95-button" id="btn-title-cloud">Google Cloud 24/7...</button>
                   <button type="button" class="r95-button" id="btn-title-servers">Select Server...</button>
                   <button type="button" class="r95-button" id="btn-title-options">Options...</button>
                   <button type="button" class="r95-button" id="btn-title-console">Console</button>
@@ -233,6 +246,13 @@
             <div id="captcha-box" class="win95-notice win95-notice-warn" hidden>
               <span>Human verification required by the relay before friends can join: </span>
               <a id="captcha-link" target="_blank" rel="noopener">Open verification window</a>
+            </div>
+
+            <div id="relay-hint-box" class="win95-notice" hidden>
+              <span>Public relay <code>tunnel.soulshale.org</code> declined the browser connection. Set a custom relay in </span>
+              <button type="button" class="inline-link-btn" data-nav="options">Options</button>
+              <span> or launch a free 24/7 server with a real IP in </span>
+              <button type="button" class="inline-link-btn" data-nav="cloud">Google Cloud</button>.
             </div>
 
             <div id="console-output" class="console-log" role="log" aria-live="polite" aria-label="Server output"></div>
@@ -390,6 +410,92 @@
               </div>
             </form>
           </section>
+
+          <!-- GOOGLE CLOUD VIEW -->
+          <section id="view-cloud" class="view view-cloud" aria-label="Google Cloud Hosting" hidden>
+            <div class="section-intro">
+              <h1 class="section-title">Google Cloud (24/7 Always Free)</h1>
+              <p class="section-subtitle">Link your own Google Cloud account right in the browser to create and manage an <code>e2-micro</code> server with a real IP:25565 (no relay required). No secrets or private keys are ever stored.</p>
+            </div>
+
+            <div class="options-columns">
+              <fieldset class="r95-fieldset">
+                <legend>Google Cloud Account</legend>
+                <div class="field">
+                  <label for="gcp-project">Project ID:</label>
+                  <input id="gcp-project" class="r95-input" type="text" placeholder="soulshale-inclusive">
+                </div>
+                <div class="field">
+                  <label for="gcp-client-id">Web OAuth Client ID:</label>
+                  <input id="gcp-client-id" class="r95-input" type="text" placeholder="123456-abc.apps.googleusercontent.com">
+                  <span class="field-hint">Public browser Client ID only. Never paste a client secret or service-account JSON key.</span>
+                </div>
+                <div class="field">
+                  <label for="gcp-zone">Always Free Zone:</label>
+                  <div class="r95-dropdown">
+                    <select id="gcp-zone">
+                      <option value="us-west1-b">us-west1-b (Oregon - Free)</option>
+                      <option value="us-central1-a">us-central1-a (Iowa - Free)</option>
+                      <option value="us-east1-b">us-east1-b (South Carolina - Free)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="cloud-auth-row">
+                  <button type="button" class="r95-button btn-default-action" id="btn-gcp-signin">Sign in with Google</button>
+                  <button type="button" class="r95-button" id="btn-gcp-signout" disabled>Sign out</button>
+                  <span class="status-badge" id="gcp-auth-status">Signed out</span>
+                </div>
+              </fieldset>
+
+              <fieldset class="r95-fieldset">
+                <legend>Quick Setup (3 Minutes)</legend>
+                <ol class="setup-steps">
+                  <li>Create a project at <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> with billing linked (required for Always Free).</li>
+                  <li>Enable <strong>Compute Engine API</strong> under APIs &amp; Services → Library.</li>
+                  <li>In <strong>OAuth consent screen</strong> (External, Testing), add your Gmail as a Test user.</li>
+                  <li>Create a <strong>Web application</strong> OAuth Client ID with Authorized JS origin <code>https://xrettle.github.io</code>.</li>
+                </ol>
+                <div class="field cloud-shell-field">
+                  <label for="gcp-shell-cmd">Or paste in Google Cloud Shell (no OAuth needed):</label>
+                  <div class="command-bar cloud-cmd-row">
+                    <input id="gcp-shell-cmd" class="r95-input" type="text" readonly value="curl -fsSL https://raw.githubusercontent.com/xrettle/soulshale/main/scripts/gcp-setup.sh | bash">
+                    <button type="button" class="r95-button" id="btn-gcp-copy-cmd">Copy</button>
+                  </div>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="explorer-well cloud-well" aria-label="Google Cloud VM instances">
+              <table class="explorer-table">
+                <thead>
+                  <tr>
+                    <th style="width: 26%;">VM Name</th>
+                    <th style="width: 16%;">Machine</th>
+                    <th style="width: 18%;">Zone</th>
+                    <th style="width: 24%;">Address</th>
+                    <th style="width: 16%;">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="gcp-vm-list" role="listbox" aria-label="Google Cloud instances">
+                  <tr><td colspan="5" class="picker-empty-cell">Sign in with Google above and click Refresh to view your VMs.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p id="gcp-status" class="options-status" role="status" aria-live="polite"></p>
+
+            <div class="picker-footer-row">
+              <span class="sunken-status" id="gcp-summary">Free tier: 1x e2-micro, 30GB pd-standard, Standard net</span>
+              <div class="picker-buttons">
+                <button type="button" class="r95-button btn-default-action" id="btn-gcp-create" disabled>Create Free Server</button>
+                <button type="button" class="r95-button" id="btn-gcp-refresh" disabled>Refresh</button>
+                <button type="button" class="r95-button" id="btn-gcp-start" disabled>Start</button>
+                <button type="button" class="r95-button" id="btn-gcp-stop" disabled>Stop</button>
+                <button type="button" class="r95-button" id="btn-gcp-copy-ip" disabled>Copy IP</button>
+                <button type="button" class="r95-button" id="btn-gcp-delete" disabled>Delete</button>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
 
@@ -408,6 +514,7 @@
     <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="servers">My Servers</button></li>
     <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="console">MS-DOS Console</button></li>
     <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="options">Options...</button></li>
+    <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="cloud">Google Cloud</button></li>
     <li class="r95-list-divider" role="separator"></li>
     <li role="none"><a class="r95-list-item" role="menuitem" href="https://github.com/xrettle/soulshale/releases" target="_blank" rel="noopener">GitHub Releases</a></li>
     <li role="none"><a class="r95-list-item" role="menuitem" href="https://github.com/hthoene/soulshale" target="_blank" rel="noopener">Upstream Soulshale</a></li>
