@@ -977,15 +977,17 @@ fn new_global(
         .map(|w| w.name.as_str())
         .collect();
     let operator = crate::operator::OperatorState::load(dir, &extra_worlds);
+    let access = crate::access::Access::load(
+        dir,
+        config.properties.white_list,
+        config.properties.op_permission_level,
+        config.properties.enforce_whitelist,
+    );
+    access.set_allow_cheats(config.properties.allow_cheats);
     let global = Arc::new_cyclic(|this| Global {
         roster: crate::global::Roster {
             players: PlayerList::new(max_players),
-            access: crate::access::Access::load(
-                dir,
-                config.properties.white_list,
-                config.properties.op_permission_level,
-                config.properties.enforce_whitelist,
-            ),
+            access,
             network_ids: Arc::new(NetworkIds::new()),
             chat: parts.chat,
             chat_types: parts.chat_types,

@@ -53,6 +53,17 @@
       </svg>
       <span>Options</span>
     </button>
+    <button type="button" class="desktop-icon" data-nav="free">
+      <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="2" width="12" height="5" fill="#c3c7cb" stroke="#000" stroke-width="0.8"/>
+        <rect x="4" y="4" width="2" height="1" fill="#36b336"/>
+        <rect x="7" y="4" width="5" height="1" fill="#868a8e"/>
+        <rect x="2" y="9" width="12" height="5" fill="#c3c7cb" stroke="#000" stroke-width="0.8"/>
+        <rect x="4" y="11" width="2" height="1" fill="#36b336"/>
+        <rect x="7" y="11" width="5" height="1" fill="#868a8e"/>
+      </svg>
+      <span>Free Hosts</span>
+    </button>
     <button type="button" class="desktop-icon" data-nav="cloud">
       <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
         <rect x="4" y="5" width="8" height="3" fill="#ffffff" stroke="#000" stroke-width="0.6"/>
@@ -101,6 +112,7 @@
         <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="servers"><u>S</u>ervers</button></li>
         <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="console"><u>C</u>onsole</button></li>
         <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="options"><u>O</u>ptions</button></li>
+        <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="free"><u>F</u>ree Hosts</button></li>
         <li role="none"><button type="button" class="r95-menubar-item" role="menuitem" data-nav="cloud"><u>G</u>oogle Cloud</button></li>
         <li role="none"><a class="r95-menubar-item" role="menuitem" href="https://github.com/xrettle/soulshale/releases" target="_blank" rel="noopener"><u>R</u>eleases</a></li>
       </ul>
@@ -112,6 +124,7 @@
           <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="servers" data-tab="servers">Servers</li>
           <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="console" data-tab="console">Console</li>
           <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="options" data-tab="options">Options</li>
+          <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="free" data-tab="free">Free Hosts</li>
           <li class="r95-tab" role="tab" aria-selected="false" tabindex="-1" data-nav="cloud" data-tab="cloud">Google Cloud</li>
         </ol>
 
@@ -148,6 +161,7 @@
                   <legend>Server Defaults</legend>
                   <div class="fact-row"><span>Default MOTD:</span><span>Minecraft Server</span></div>
                   <div class="fact-row"><span>Access Mode:</span><span>Inclusive (Microsoft &amp; offline)</span></div>
+                  <div class="fact-row"><span>Cheats:</span><span>Enabled (mode, difficulty, effects)</span></div>
                   <div class="fact-row"><span>Storage:</span><span>Private browser storage (OPFS)</span></div>
                   <div class="fact-row"><span>Updates:</span><span>Auto-synced via GitHub Actions</span></div>
                 </fieldset>
@@ -156,7 +170,8 @@
 
                 <div class="welcome-actions">
                   <button type="button" class="r95-button btn-default-action" id="btn-title-play">Host a Server</button>
-                  <button type="button" class="r95-button" id="btn-title-cloud">Google Cloud 24/7...</button>
+                  <button type="button" class="r95-button" id="btn-title-free">Free 24/7 Hosts...</button>
+                  <button type="button" class="r95-button" id="btn-title-cloud">Google Cloud...</button>
                   <button type="button" class="r95-button" id="btn-title-servers">Select Server...</button>
                   <button type="button" class="r95-button" id="btn-title-options">Options...</button>
                   <button type="button" class="r95-button" id="btn-title-console">Console</button>
@@ -250,8 +265,10 @@
 
             <div id="relay-hint-box" class="win95-notice" hidden>
               <span>Public relay <code>tunnel.soulshale.org</code> declined the browser connection. Set a custom relay in </span>
-              <button type="button" class="inline-link-btn" data-nav="options">Options</button>
-              <span> or launch a free 24/7 server with a real IP in </span>
+              <button type="button" class="inline-link-btn" data-nav="options">Options</button>,
+              <span> upload the jar to a no-card host in </span>
+              <button type="button" class="inline-link-btn" data-nav="free">Free Hosts</button>,
+              <span> or use </span>
               <button type="button" class="inline-link-btn" data-nav="cloud">Google Cloud</button>.
             </div>
 
@@ -306,6 +323,14 @@
                   </div>
 
                   <div class="field">
+                    <label for="opt-allow-cheats">Player Cheats:</label>
+                    <button type="button" class="r95-button toggle-btn" id="opt-allow-cheats" aria-pressed="true" data-inclusive="true">
+                      Allow Cheats: ON (Level 2)
+                    </button>
+                    <span class="field-hint">Lets players run <code>/gamemode</code>, <code>/difficulty</code>, <code>/effect</code>, <code>/give</code>, and <code>/tp</code>. Admin commands stay op-only.</span>
+                  </div>
+
+                  <div class="field">
                     <label for="opt-whitelist">Whitelist:</label>
                     <button type="button" class="r95-button toggle-btn" id="opt-whitelist" aria-pressed="false">
                       Whitelist: OFF
@@ -346,7 +371,7 @@
                       <div class="r95-dropdown">
                         <select id="opt-difficulty">
                           <option value="peaceful">Peaceful</option>
-                          <option value="easy">Easy</option>
+                          <option value="easy" selected>Easy</option>
                           <option value="normal">Normal</option>
                           <option value="hard">Hard</option>
                         </select>
@@ -409,6 +434,69 @@
                 <button type="button" class="r95-button" id="btn-opt-cancel">Cancel</button>
               </div>
             </form>
+          </section>
+
+          <!-- FREE HOSTS (NO CARD) VIEW -->
+          <section id="view-free" class="view view-free" aria-label="Free Hosting (No Credit Card)" hidden>
+            <div class="section-intro">
+              <h1 class="section-title">Free 24/7 Hosts (No Credit Card)</h1>
+              <p class="section-subtitle">Upload the Soulshale Inclusive launcher jar to any free Minecraft host that accepts custom <code>.jar</code> files and SFTP. No billing account or card required.</p>
+            </div>
+
+            <div class="options-columns">
+              <fieldset class="r95-fieldset">
+                <legend>1. Ready-to-Upload Files</legend>
+                <div class="free-downloads">
+                  <a class="r95-button btn-default-action r95-btn-link free-dl-primary" id="btn-free-jar" href="https://github.com/xrettle/soulshale/releases/latest/download/soulshale-inclusive-linux-x86_64.jar" target="_blank" rel="noopener">Download server.jar (Linux x86-64)</a>
+                  <div class="free-dl-row">
+                    <button type="button" class="r95-button" id="btn-free-props">Save server.properties</button>
+                    <button type="button" class="r95-button" id="btn-free-eula">Save eula.txt</button>
+                    <a class="r95-button r95-btn-link" href="https://github.com/xrettle/soulshale/releases/latest" target="_blank" rel="noopener">All Files</a>
+                  </div>
+                </div>
+                <span class="field-hint free-hint" id="free-props-preview">Uses your Options settings (defaults: <code>online-mode=false</code>, <code>allow-cheats=true</code>, <code>motd=Minecraft Server</code>).</span>
+              </fieldset>
+
+              <fieldset class="r95-fieldset">
+                <legend>2. Upload &amp; Start (2 Minutes)</legend>
+                <ol class="setup-steps">
+                  <li>Pick a free host below and create a Minecraft server (no card).</li>
+                  <li>Upload <code>soulshale-inclusive-linux-x86_64.jar</code>, <code>server.properties</code>, and <code>eula.txt</code> via File Manager or SFTP.</li>
+                  <li>Rename the jar to <code>server.jar</code> if the panel requires it, set it as the startup jar, and click <strong>Start</strong>.</li>
+                  <li>Paste the host's server address into Minecraft or Horizon offline.</li>
+                </ol>
+              </fieldset>
+            </div>
+
+            <div class="win95-notice free-warning">
+              <strong>Important:</strong> Wispbyte prohibits Minecraft servers on its free tier (bots/APIs only). If a free host prints a <code>noexec</code> error on start, it blocks native binaries—try another host below or run locally with <strong>playit.gg</strong>.
+            </div>
+
+            <div class="explorer-well free-well" aria-label="No-card free Minecraft hosts">
+              <table class="explorer-table">
+                <thead>
+                  <tr>
+                    <th style="width: 22%;">Host</th>
+                    <th style="width: 17%;">Free Tier</th>
+                    <th style="width: 24%;">Upload Method</th>
+                    <th style="width: 23%;">Always-On Rule</th>
+                    <th style="width: 14%;">Card</th>
+                  </tr>
+                </thead>
+                <tbody id="free-host-list" role="listbox" aria-label="No-card free hosts"></tbody>
+              </table>
+            </div>
+
+            <p id="free-status" class="options-status" role="status" aria-live="polite"></p>
+
+            <div class="picker-footer-row">
+              <span class="sunken-status" id="free-summary">Select a host for setup notes</span>
+              <div class="picker-buttons">
+                <a class="r95-button btn-default-action r95-btn-link" id="btn-free-open" href="https://tickhosting.com/" target="_blank" rel="noopener">Open Selected Host</a>
+                <button type="button" class="r95-button" data-nav="options">Edit Options...</button>
+                <button type="button" class="r95-button" data-nav="cloud">Google Cloud...</button>
+              </div>
+            </div>
           </section>
 
           <!-- GOOGLE CLOUD VIEW -->
@@ -514,6 +602,7 @@
     <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="servers">My Servers</button></li>
     <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="console">MS-DOS Console</button></li>
     <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="options">Options...</button></li>
+    <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="free">Free Hosts (No Card)</button></li>
     <li role="none"><button type="button" class="r95-list-item" role="menuitem" data-nav="cloud">Google Cloud</button></li>
     <li class="r95-list-divider" role="separator"></li>
     <li role="none"><a class="r95-list-item" role="menuitem" href="https://github.com/xrettle/soulshale/releases" target="_blank" rel="noopener">GitHub Releases</a></li>

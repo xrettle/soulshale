@@ -196,6 +196,8 @@ pub struct Access {
     pub op_permission_level: u8,
     /// `enforce-whitelist`: kick players who are not whitelisted when the list changes.
     enforce_whitelist: AtomicBool,
+    /// `allow-cheats`: grant non-operators gamemaster (level 2) permissions.
+    allow_cheats: AtomicBool,
     /// `player-idle-timeout` in minutes (0 = off).
     idle_timeout: AtomicI32,
 }
@@ -236,6 +238,7 @@ impl Access {
             lists: Mutex::new(lists),
             op_permission_level: u8::try_from(op_permission_level.clamp(1, 4)).unwrap_or(4),
             enforce_whitelist: AtomicBool::new(enforce_whitelist),
+            allow_cheats: AtomicBool::new(false),
             idle_timeout: AtomicI32::new(idle_timeout),
         }
     }
@@ -248,6 +251,16 @@ impl Access {
     /// Sets `enforce-whitelist` until the server stops.
     pub fn set_enforce_whitelist(&self, on: bool) {
         self.enforce_whitelist.store(on, Ordering::Relaxed);
+    }
+
+    /// Whether non-operators get gamemaster (level 2) permissions for cheats.
+    pub fn allow_cheats(&self) -> bool {
+        self.allow_cheats.load(Ordering::Relaxed)
+    }
+
+    /// Sets `allow-cheats`.
+    pub fn set_allow_cheats(&self, on: bool) {
+        self.allow_cheats.store(on, Ordering::Relaxed);
     }
 
     fn lock(&self) -> MutexGuard<'_, Lists> {

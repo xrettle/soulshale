@@ -31,6 +31,7 @@ const PROPERTIES: &[&str] = &[
     "white-list",
     "enforce-whitelist",
     "online-mode",
+    "allow-cheats",
     "motd",
 ];
 

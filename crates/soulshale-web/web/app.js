@@ -22,8 +22,52 @@ const VIEW_TITLES = {
   servers: 'Soulshale Inclusive 95 - Select Server',
   console: 'Soulshale Inclusive 95 - MS-DOS Console',
   options: 'Soulshale Inclusive 95 - Options',
+  free: 'Soulshale Inclusive 95 - Free Hosts (No Card)',
   cloud: 'Soulshale Inclusive 95 - Google Cloud',
 };
+
+const FREE_HOSTS = [
+  {
+    id: 'tickhosting',
+    name: 'TickHosting',
+    tier: '4-8 GB RAM',
+    upload: 'Custom .jar + SFTP',
+    rule: 'Manual timer renewal',
+    card: 'None',
+    url: 'https://tickhosting.com/',
+    note: 'Email signup only. Upload server.jar + server.properties via SFTP/File Manager, then set the startup jar in Startup settings.',
+  },
+  {
+    id: 'falixnodes',
+    name: 'FalixNodes',
+    tier: '~3 GB RAM',
+    upload: 'Panel / SFTP',
+    rule: 'Auto-sleep & wake-on-join',
+    card: 'None',
+    url: 'https://falixnodes.net/',
+    note: 'Sleeps ~10 min after last player leaves; wakes on join. Keep local world backups if inactive over 30 days.',
+  },
+  {
+    id: 'minefort',
+    name: 'Minefort',
+    tier: '1 GB RAM',
+    upload: 'SFTP',
+    rule: 'Auto-sleep & wake-on-join',
+    card: 'None',
+    url: 'https://minefort.com/',
+    note: '1 GB is tight for Java Minecraft, but comfortable for Soulshale. Supports SFTP upload and wake-on-join.',
+  },
+  {
+    id: 'playit',
+    name: 'Local PC + playit.gg',
+    tier: 'Your CPU/RAM',
+    upload: 'Native binary (no jar)',
+    rule: 'Zero renewal (PC on)',
+    card: 'None',
+    url: 'https://playit.gg/',
+    note: 'Download the native binary from Releases and pair with free playit.gg for a persistent *.joinmc.link address (zero noexec risk).',
+  },
+];
 
 const state = {
   view: 'title',
@@ -33,6 +77,7 @@ const state = {
   session: null,
   support: null,
   onlineMode: false,
+  allowCheats: true,
   whitelist: false,
   worldExists: false,
   prefs: loadJson(PREFS_KEY, { memoryMiB: 1024, relayGateway: '' }),
@@ -40,6 +85,7 @@ const state = {
   gcpPrefs: loadJson(GCP_PREFS_KEY, { projectId: '', clientId: '', zone: 'us-west1-b' }),
   gcpVms: [],
   gcpSelectedVm: null,
+  freeSelectedId: 'tickhosting',
   fallbackList: [],
 };
 
@@ -83,7 +129,7 @@ function showView(name) {
   if (win) win.classList.remove('minimized');
   closeStartMenu();
 
-  for (const id of ['title', 'servers', 'console', 'options', 'cloud']) {
+  for (const id of ['title', 'servers', 'console', 'options', 'free', 'cloud']) {
     const el = $(`view-${id}`);
     if (el) el.hidden = id !== name;
   }
@@ -101,6 +147,7 @@ function showView(name) {
   if (name === 'servers') renderServerList();
   if (name === 'console') renderConsoleHeader();
   if (name === 'options') loadOptionsForm();
+  if (name === 'free') renderFreeHosts();
   if (name === 'cloud') renderCloudView();
 }
 
@@ -163,7 +210,7 @@ function appendConsole(text) {
 }
 
 function cachedMeta(id) {
-  return state.metaCache[id] || { motd: 'Minecraft Server', onlineMode: false };
+  return state.metaCache[id] || { motd: 'Minecraft Server', onlineMode: false, allowCheats: true };
 }
 
 function updateCachedMeta(id, patch) {
@@ -382,13 +429,16 @@ function updateToggleButton(id, active, onLabel, offLabel, inclusiveOff = false)
 
 async function loadOptionsForm() {
   const srv = selectedServer();
-  const meta = srv ? cachedMeta(srv.id) : { motd: 'Minecraft Server', onlineMode: false };
+  const meta = srv ? cachedMeta(srv.id) : { motd: 'Minecraft Server', onlineMode: false, allowCheats: true };
   $('options-status').textContent = '';
   $('opt-name').value = srv?.name || 'My Server';
   $('opt-motd').value = meta.motd || 'Minecraft Server';
+  $('opt-gamemode').value = 'survival';
+  $('opt-difficulty').value = 'easy';
   $('opt-memory').value = String(state.prefs.memoryMiB || 1024);
   $('opt-relay').value = state.prefs.relayGateway || '';
   state.onlineMode = Boolean(meta.onlineMode);
+  state.allowCheats = meta.allowCheats !== false;
   state.whitelist = false;
   state.worldExists = false;
 
@@ -398,6 +448,12 @@ async function loadOptionsForm() {
     'Online Mode: ON (Microsoft Auth Only)',
     'Online Mode: OFF (Inclusive)',
     true,
+  );
+  updateToggleButton(
+    'opt-allow-cheats',
+    state.allowCheats,
+    'Allow Cheats: ON (Level 2)',
+    'Allow Cheats: OFF',
   );
   updateToggleButton('opt-whitelist', state.whitelist, 'Whitelist: ON', 'Whitelist: OFF');
   $('opt-seed').disabled = false;
@@ -415,6 +471,7 @@ async function loadOptionsForm() {
     $('opt-seed').value = current['level-seed'] ?? '';
     $('opt-profile').value = current.profile ?? 'balanced';
     state.onlineMode = Boolean(current['online-mode'] ?? false);
+    state.allowCheats = Boolean(current['allow-cheats'] ?? true);
     state.whitelist = Boolean(current['white-list'] ?? false);
     state.worldExists = Boolean(current['world-exists']);
     $('opt-seed').disabled = state.worldExists;
@@ -426,8 +483,18 @@ async function loadOptionsForm() {
       'Online Mode: OFF (Inclusive)',
       true,
     );
+    updateToggleButton(
+      'opt-allow-cheats',
+      state.allowCheats,
+      'Allow Cheats: ON (Level 2)',
+      'Allow Cheats: OFF',
+    );
     updateToggleButton('opt-whitelist', state.whitelist, 'Whitelist: ON', 'Whitelist: OFF');
-    updateCachedMeta(srv.id, { motd: $('opt-motd').value, onlineMode: state.onlineMode });
+    updateCachedMeta(srv.id, {
+      motd: $('opt-motd').value,
+      onlineMode: state.onlineMode,
+      allowCheats: state.allowCheats,
+    });
     $('options-status').textContent = '';
   } catch (err) {
     $('options-status').textContent = `Could not read server settings yet: ${err.message}`;
@@ -453,7 +520,7 @@ async function saveOptions(event) {
 
   const srv = selectedServer();
   if (srv) {
-    updateCachedMeta(srv.id, { motd, onlineMode: state.onlineMode });
+    updateCachedMeta(srv.id, { motd, onlineMode: state.onlineMode, allowCheats: state.allowCheats });
     if (state.support?.ok) {
       try {
         $('options-status').textContent = 'Saving...';
@@ -461,6 +528,7 @@ async function saveOptions(event) {
         const payload = {
           motd,
           'online-mode': state.onlineMode,
+          'allow-cheats': state.allowCheats,
           gamemode: $('opt-gamemode').value,
           difficulty: $('opt-difficulty').value,
           'max-players': Number($('opt-max-players').value) || 20,
@@ -709,6 +777,96 @@ function renderGcpVms() {
   updateGcpControls();
 }
 
+function downloadTextFile(filename, contents) {
+  const blob = new Blob([contents], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function buildServerPropertiesText() {
+  const srv = selectedServer();
+  const meta = srv ? cachedMeta(srv.id) : { motd: 'Minecraft Server', onlineMode: false, allowCheats: true };
+  const motd = ($('opt-motd')?.value || meta.motd || 'Minecraft Server').replace(/[\r\n]+/g, ' ').trim();
+  const onlineMode = Boolean(meta.onlineMode);
+  const allowCheats = meta.allowCheats !== false;
+  const gamemode = $('opt-gamemode')?.value || 'survival';
+  const difficulty = $('opt-difficulty')?.value || 'easy';
+  const maxPlayers = Number($('opt-max-players')?.value) || 20;
+  const viewDist = Number($('opt-view-distance')?.value) || 10;
+  const simDist = Number($('opt-sim-distance')?.value) || 10;
+  const seed = ($('opt-seed')?.value || '').trim();
+  const whitelist = Boolean(state.whitelist);
+
+  return [
+    '# Soulshale Inclusive server.properties',
+    `motd=${motd}`,
+    `online-mode=${onlineMode}`,
+    `allow-cheats=${allowCheats}`,
+    'enforce-secure-profile=false',
+    `gamemode=${gamemode}`,
+    `difficulty=${difficulty}`,
+    `max-players=${maxPlayers}`,
+    `view-distance=${viewDist}`,
+    `simulation-distance=${simDist}`,
+    `white-list=${whitelist}`,
+    `level-seed=${seed}`,
+    'server-ip=',
+    'server-port=25565',
+    '',
+  ].join('\n');
+}
+
+function renderFreeHosts() {
+  const tbody = $('free-host-list');
+  if (!tbody) return;
+  tbody.replaceChildren();
+  const srv = selectedServer();
+  const meta = srv ? cachedMeta(srv.id) : { motd: 'Minecraft Server', onlineMode: false, allowCheats: true };
+  const preview = $('free-props-preview');
+  if (preview) {
+    preview.textContent = `Current export: online-mode=${Boolean(meta.onlineMode)}, allow-cheats=${meta.allowCheats !== false}, motd=${meta.motd || 'Minecraft Server'}.`;
+  }
+
+  for (const host of FREE_HOSTS) {
+    const tr = document.createElement('tr');
+    tr.tabIndex = 0;
+    tr.setAttribute('role', 'option');
+    tr.setAttribute('aria-selected', String(host.id === state.freeSelectedId));
+    if (host.id === state.freeSelectedId) tr.classList.add('selected');
+
+    for (const val of [host.name, host.tier, host.upload, host.rule, host.card]) {
+      const td = document.createElement('td');
+      td.textContent = val;
+      tr.append(td);
+    }
+
+    const selectHost = () => {
+      state.freeSelectedId = host.id;
+      renderFreeHosts();
+    };
+    tr.addEventListener('click', selectHost);
+    tr.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectHost();
+      }
+    });
+    tbody.append(tr);
+  }
+
+  const active = FREE_HOSTS.find((h) => h.id === state.freeSelectedId) || FREE_HOSTS[0];
+  if (active) {
+    $('free-summary').textContent = `${active.name}: ${active.card} card`;
+    $('free-status').textContent = active.note;
+    $('btn-free-open').href = active.url;
+    $('btn-free-open').textContent = `Open ${active.name}`;
+  }
+}
+
 function renderCloudView() {
   $('gcp-project').value = state.gcpPrefs.projectId || '';
   $('gcp-client-id').value = state.gcpPrefs.clientId || '';
@@ -772,9 +930,19 @@ function wireEvents() {
     showView(state.selectedId ? 'console' : 'servers');
   });
   $('btn-title-servers').addEventListener('click', () => showView('servers'));
+  $('btn-title-free').addEventListener('click', () => showView('free'));
   $('btn-title-cloud').addEventListener('click', () => showView('cloud'));
   $('btn-title-options').addEventListener('click', () => showView('options'));
   $('btn-title-console').addEventListener('click', () => showView('console'));
+
+  $('btn-free-props').addEventListener('click', () => {
+    downloadTextFile('server.properties', buildServerPropertiesText());
+    $('free-status').textContent = 'Saved server.properties — upload it alongside server.jar and eula.txt.';
+  });
+  $('btn-free-eula').addEventListener('click', () => {
+    downloadTextFile('eula.txt', '# Accepted via Soulshale Inclusive\neula=true\n');
+    $('free-status').textContent = 'Saved eula.txt (eula=true).';
+  });
 
   $('gcp-project').addEventListener('change', saveGcpPrefs);
   $('gcp-client-id').addEventListener('change', saveGcpPrefs);
@@ -985,6 +1153,16 @@ function wireEvents() {
     );
   });
 
+  $('opt-allow-cheats').addEventListener('click', () => {
+    state.allowCheats = !state.allowCheats;
+    updateToggleButton(
+      'opt-allow-cheats',
+      state.allowCheats,
+      'Allow Cheats: ON (Level 2)',
+      'Allow Cheats: OFF',
+    );
+  });
+
   $('opt-whitelist').addEventListener('click', () => {
     state.whitelist = !state.whitelist;
     updateToggleButton('opt-whitelist', state.whitelist, 'Whitelist: ON', 'Whitelist: OFF');
@@ -1012,7 +1190,7 @@ async function init() {
 
   const params = new URLSearchParams(location.search);
   const requestedView = params.get('view');
-  if (requestedView && ['title', 'servers', 'console', 'options', 'cloud'].includes(requestedView)) {
+  if (requestedView && ['title', 'servers', 'console', 'options', 'free', 'cloud'].includes(requestedView)) {
     showView(requestedView);
   }
 

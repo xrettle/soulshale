@@ -12,13 +12,25 @@
 ## Soulshale Inclusive changes
 
 - **Inclusive access by default:** `online-mode=false` and `enforce-secure-profile=false` across Java (`server.properties`), Bedrock, proxy, and `NetConfig`. Both Microsoft-authenticated players and offline players (such as Horizon offline) can join the same server at the same time. Set `online-mode=true` anytime if you want strict verification.
+- **Cheats enabled by default (`allow-cheats=true`):** Non-operator players get permission level 2 (`GAMEMASTERS`), so anyone can switch game modes (`/gamemode creative|survival|adventure|spectator` or `F3+F4`), change difficulty (`/difficulty peaceful|easy|normal|hard` or the Pause Menu selector), and use `/effect`, `/give`, `/tp`, `/time`, and `/weather`. Admin/owner commands (`/op`, `/deop`, `/kick`, `/ban`, `/whitelist`, `/stop`) stay restricted to operators (levels 3–4). Set `allow-cheats=false` in `server.properties` or **Options** to lock commands back to operators.
+- **Fullbright for Horizon players:** [xrettle/horizon](https://github.com/xrettle/horizon) allows toggling Horizon's built-in **Video Settings → Fullbright** (and `key.fullbright`) on multiplayer servers instead of holding it off. On unmodified clients, players can run `/effect give @s night_vision infinite 0 true` anytime because cheats are on by default.
 - **Default MOTD:** `"Minecraft Server"` (editable anytime in `server.properties` or in the browser host's Options screen).
 - **Fork-safe auto-updates:** `updates.rs` reads `SOULSHALE_UPDATES_REPO` at build time (set by GitHub Actions to your repository slug) so servers never overwrite themselves with official `hthoene/soulshale` binaries. Local builds without `SOULSHALE_UPDATES_REPO` skip remote update checks.
 - **Automated upstream sync & releases (GitHub Actions):**
   - `.github/workflows/sync-upstream.yml` checks `hthoene/soulshale` every 6 hours, merges new release tags into `main`, verifies inclusive defaults survived the merge, and triggers a release build (opening a GitHub issue on merge conflicts instead of force-pushing).
-  - `.github/workflows/inclusive-release.yml` builds Linux (`x86_64`, `aarch64`), macOS (`aarch64`), Windows (`x86_64`), and the `soulshale-web` WASM bundle and publishes them to GitHub Releases.
-  - `.github/workflows/pages.yml` deploys the browser host (with `coi-serviceworker.js` for `SharedArrayBuffer` / WASM threads and a Minecraft-inspired Options & Console UI) to GitHub Pages.
+  - `.github/workflows/inclusive-release.yml` builds Linux (`x86_64`, `aarch64`), macOS (`aarch64`), Windows (`x86_64`), Linux launcher jars (`soulshale-inclusive-linux-x86_64.jar`, plus versioned `linux-x86_64` and `linux-aarch64` jars), and the `soulshale-web` WASM bundle and publishes them to GitHub Releases.
+  - `.github/workflows/pages.yml` deploys the browser host (with `coi-serviceworker.js` for `SharedArrayBuffer` / WASM threads and a Windows 95 React95 UI) to GitHub Pages.
 - **Public relay note:** Soulshale's public `tunnel.soulshale.org` relay expects encrypted `online-mode` traffic. For offline browser hosting, configure a self-hosted relay URL (`wss://...`) in **Options → Relay Gateway URL** or switch **Online Mode** ON.
+
+### Free 24/7 hosting (no credit card required)
+
+Every release ships `soulshale-inclusive-linux-x86_64.jar` (built via `tools/jar-launcher` and `scripts/release/inclusive-jar.sh`), which runs on any host that accepts a custom Minecraft `.jar`:
+
+1. Download `soulshale-inclusive-linux-x86_64.jar` from the [latest release](https://github.com/xrettle/soulshale/releases/latest) (plus `server.properties` and `eula.txt` exported from the **Free Hosts** tab on GitHub Pages).
+2. Create a free server on a no-card host such as **TickHosting** (4–8 GB RAM, custom `.jar` + SFTP, timer renewal), **FalixNodes** (~3 GB RAM, panel/SFTP, auto-sleep / wake-on-join), or **Minefort** (1 GB RAM, SFTP, auto-sleep / wake-on-join).
+3. Upload the files via File Manager or SFTP, rename the jar to `server.jar` if required, select it in the panel's startup settings, and click **Start**.
+
+> **Important caveats:** **Wispbyte** prohibits Minecraft servers on its free tier (bots/APIs only; Minecraft requires a paid plan). If a free host mounts your server directory with `noexec`, the launcher jar prints an error and exits — switch to another host or run the native binary locally with free [playit.gg](https://playit.gg/).
 
 ### GitHub setup (zero local builds needed)
 

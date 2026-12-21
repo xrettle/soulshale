@@ -1289,7 +1289,7 @@ a:visited {
 }
 
 .start-menu-banner {
-  grid-row: 1 / span 8;
+  grid-row: 1 / span 9;
   background: linear-gradient(180deg, #000e7a 0%, #7f787f 100%);
   color: #c3c7cb;
   display: flex;
@@ -1339,6 +1339,43 @@ a:visited {
   text-decoration: underline;
   font-weight: bold;
   cursor: pointer;
+}
+
+/* Free Hosts (No Card) View */
+.free-downloads {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.free-dl-primary {
+  width: 100%;
+}
+
+.free-dl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.free-hint {
+  display: block;
+}
+
+.free-warning {
+  margin-bottom: 0;
+  line-height: 1.35;
+}
+
+.free-well {
+  flex: 1 1 158px;
+  min-height: 158px;
+  max-height: 210px;
+}
+
+.view-free code {
+  font-family: 'Courier New', ui-monospace, monospace;
 }
 
 /* Google Cloud View */

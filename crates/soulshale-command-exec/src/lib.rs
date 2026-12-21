@@ -572,9 +572,18 @@ pub fn resolve_book(
     }
 }
 
-/// The permission level of a player: its operator level or 0.
+/// The permission level of a player: its operator level, 2 (`GAMEMASTERS`) when
+/// `allow-cheats` is on, or 0.
 pub fn permission_level(global: &Parts<'_>, uuid: u128) -> u8 {
-    global.roster.access.op_level(uuid).unwrap_or(0)
+    global
+        .roster
+        .access
+        .op_level(uuid)
+        .unwrap_or(if global.roster.access.allow_cheats() {
+            2
+        } else {
+            0
+        })
 }
 
 /// The source of a player of this world.

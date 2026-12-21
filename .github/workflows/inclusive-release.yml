@@ -141,6 +141,13 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'linux'
+        with:
+          name: licenses-linux-${{ matrix.arch }}
+          path: target/THIRD-PARTY-LICENSES
+          if-no-files-found: error
+          retention-days: 1
 
   web:
     name: Web bundle
@@ -186,9 +193,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  jar:
+    name: Server launcher jars
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-linux-x86_64
+          path: bins
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-linux-aarch64
+          path: bins
+      - uses: actions/download-artifact@v4
+        with:
+          name: licenses-linux-x86_64
+          path: licenses/linux-x86_64
+      - uses: actions/download-artifact@v4
+        with:
+          name: licenses-linux-aarch64
+          path: licenses/linux-aarch64
+      - name: Build launcher jars
+        env:
+          SOULSHALE_VERSION: ${{ needs.meta.outputs.version }}
+          SOULSHALE_MC: ${{ needs.meta.outputs.mc }}
+          SOULSHALE_STEM: ${{ needs.meta.outputs.stem }}
+        run: |
+          chmod +x scripts/release/inclusive-jar.sh
+          JAVA_HOME="$JAVA_HOME_21_X64" scripts/release/inclusive-jar.sh bins licenses jars
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-jars
+          path: jars/*.jar
+          if-no-files-found: error
+          retention-days: 1
+
   publish:
     name: Publish GitHub Release
-    needs: [meta, build, web]
+    needs: [meta, build, jar, web]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -196,6 +241,10 @@ jobs:
           pattern: 'bin-*'
           path: artifacts
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-jars
+          path: artifacts
       - uses: actions/download-artifact@v4
         with:
           name: web-bundle
@@ -216,6 +265,7 @@ jobs:
 
           - Defaults to \`online-mode=false\` and \`enforce-secure-profile=false\` so Microsoft-authenticated and offline clients (such as Horizon offline) can play together.
           - Default \`motd\` is \`Minecraft Server\` (editable in \`server.properties\` or the browser Settings panel).
+          - Includes \`soulshale-inclusive-linux-x86_64.jar\` (and versioned \`linux-x86_64\` / \`linux-aarch64\` jars) for free Minecraft hosts that only run \`java -jar server.jar nogui\` (TickHosting, FalixNodes, Minefort, etc.).
           - Built-in update checks point to \`${REPO}\` so updates never revert to upstream defaults."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" artifacts/* --repo "$REPO" --clobber

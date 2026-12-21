@@ -269,6 +269,11 @@ macro_rules! properties {
 properties! {
     /// Accept transfers of players from other servers.
     accepts_transfers: bool = "accepts-transfers", false;
+    /// Allow every player to use cheats (permission level 2: `/gamemode`, `/difficulty`,
+    /// `/effect`, `/give`, `/tp`, and the pause-menu mode/difficulty controls). Defaults to
+    /// `true` in Soulshale Inclusive; admin/owner commands (`/op`, `/ban`, `/stop`) still
+    /// require operator permissions.
+    allow_cheats: bool = "allow-cheats", true;
     /// Allow flight in survival (otherwise flying players are kicked).
     allow_flight: bool = "allow-flight", false;
     /// Send console command output to operators.
@@ -534,24 +539,30 @@ mod tests {
         assert_eq!(fresh.motd, "Minecraft Server");
         assert!(!fresh.online_mode);
         assert!(!fresh.enforce_secure_profile);
+        assert!(fresh.allow_cheats);
         let written = fs::read_to_string(&path).unwrap();
         assert!(written.contains("\nmotd=Minecraft Server\n"), "{written}");
         assert!(written.contains("\nonline-mode=false\n"), "{written}");
         assert!(written.contains("\nenforce-secure-profile=false\n"), "{written}");
+        assert!(written.contains("\nallow-cheats=true\n"), "{written}");
 
         for kept in ["A Soulshale Server", "A Minecraft Server", "My server"] {
             fs::write(
                 &path,
-                format!("motd={kept}\nonline-mode=true\nenforce-secure-profile=true\n"),
+                format!(
+                    "motd={kept}\nonline-mode=true\nenforce-secure-profile=true\nallow-cheats=false\n"
+                ),
             )
             .unwrap();
             let loaded = crate::load_properties(&path, true).unwrap();
             assert_eq!(loaded.motd, kept);
             assert!(loaded.online_mode);
             assert!(loaded.enforce_secure_profile);
+            assert!(!loaded.allow_cheats);
             let written = fs::read_to_string(&path).unwrap();
             assert!(written.contains(&format!("\nmotd={kept}\n")), "{written}");
             assert!(written.contains("\nonline-mode=true\n"), "{written}");
+            assert!(written.contains("\nallow-cheats=false\n"), "{written}");
         }
         let _ = fs::remove_dir_all(&dir);
     }
