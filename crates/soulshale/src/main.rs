@@ -1,6 +1,7 @@
 //! The Soulshale server binary: a thin CLI over `soulshale-server`.
 
 mod alloc;
+mod cli;
 #[cfg(unix)]
 mod control;
 mod cpu;
@@ -28,6 +29,12 @@ Usage: soulshale [command] [options]
 
 Commands:
   run              Start the server (default)
+  console | ui     Open the interactive two-pane terminal console
+  status           Show server metrics and settings ([live]/[restart]/[next start])
+  address          Print the paste-ready Minecraft join address (--copy for clipboard)
+  set <k=v>...     Validate and update server.properties (live-applies when running)
+  cmd <command>    Run a command on the running server via the control socket
+  logs             Print or tail (-f/--follow, -n N) the server log
   health           Send a status ping to the local server; exit code 0 if it answers
   convert          Convert the world into another format while the server is stopped
   export <target>  Write a copy of the world in another format into <target>
@@ -97,6 +104,12 @@ fn main() -> ExitCode {
         #[cfg(not(unix))]
         None | Some("run") => run(args),
         Some("health") => health::run(args, USAGE),
+        Some("status") => cli::status(args),
+        Some("address") => cli::address_cmd(args),
+        Some("set") => cli::set_cmd(args),
+        Some("cmd") => cli::cmd_cmd(args),
+        Some("logs") => cli::logs_cmd(args),
+        Some("console" | "ui") => cli::console_cmd(args),
         Some("convert") => convert(args),
         Some("export") => export(args),
         Some("upgrade-world") => upgrade_world(args),
