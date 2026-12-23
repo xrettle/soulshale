@@ -35,6 +35,7 @@ Commands:
   set <k=v>...     Validate and update server.properties (live-applies when running)
   cmd <command>    Run a command on the running server via the control socket
   logs             Print or tail (-f/--follow, -n N) the server log
+  import-epk <f>   Extract an Eaglercraft .epk world archive into the world folder
   health           Send a status ping to the local server; exit code 0 if it answers
   convert          Convert the world into another format while the server is stopped
   export <target>  Write a copy of the world in another format into <target>
@@ -109,6 +110,7 @@ fn main() -> ExitCode {
         Some("set") => cli::set_cmd(args),
         Some("cmd") => cli::cmd_cmd(args),
         Some("logs") => cli::logs_cmd(args),
+        Some("import-epk") => cli::import_epk_cmd(args),
         Some("console" | "ui") => cli::console_cmd(args),
         Some("convert") => convert(args),
         Some("export") => export(args),

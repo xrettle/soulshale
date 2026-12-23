@@ -10,6 +10,7 @@
 
 pub mod address;
 pub mod client;
+pub mod epk;
 pub mod settings;
 pub mod tui;
 
@@ -399,6 +400,81 @@ pub fn logs_cmd(mut args: impl Iterator<Item = String>) -> ExitCode {
 
     follow_log_file(&dir.join("logs").join("latest.log"));
     ExitCode::SUCCESS
+}
+
+/// `soulshale import-epk <file.epk> [--dir <path>] [--world <name>]`
+pub fn import_epk_cmd(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut dir = PathBuf::from(".");
+    let mut epk_path = None;
+    let mut world_override = None;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--dir" => {
+                let Some(path) = args.next() else {
+                    eprintln!("--dir needs a path");
+                    return ExitCode::FAILURE;
+                };
+                dir = PathBuf::from(path);
+            }
+            "--world" => {
+                let Some(name) = args.next() else {
+                    eprintln!("--world needs a folder name");
+                    return ExitCode::FAILURE;
+                };
+                world_override = Some(name);
+            }
+            other if epk_path.is_none() && !other.starts_with("--") => {
+                epk_path = Some(PathBuf::from(other));
+            }
+            other => {
+                eprintln!("Unknown option {other:?}");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+    let Some(epk_path) = epk_path else {
+        eprintln!("Usage: soulshale import-epk <file.epk> [--dir <path>] [--world <name>]");
+        return ExitCode::FAILURE;
+    };
+    let props = read_properties_map(&dir);
+    let world_name = world_override
+        .or_else(|| {
+            props
+                .get("level-name")
+                .filter(|s| !s.trim().is_empty())
+                .cloned()
+        })
+        .unwrap_or_else(|| "world".to_owned());
+    let target = dir.join(&world_name);
+    match epk::extract_epk(&epk_path, &target) {
+        Ok(summary) => {
+            println!(
+                "Extracted {} ({} files, {} bytes) into {}",
+                summary.archive_name,
+                summary.files_written,
+                summary.bytes_written,
+                target.display()
+            );
+            if !summary.file_type.is_empty() {
+                println!("EPK type: {}", summary.file_type);
+            }
+            if !summary.has_level_dat {
+                eprintln!("Warning: no level.dat found inside archive.");
+            }
+            if let Some(warn) = summary.legacy_warning {
+                eprintln!("Warning: {warn}");
+            }
+            println!(
+                "Start the server with: soulshale run --dir {}",
+                dir.display()
+            );
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("Failed to import .epk: {e}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 /// `soulshale console` / `soulshale ui` `[--dir <path>]`
